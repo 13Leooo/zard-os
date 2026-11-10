@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>Lizard OS - Home</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="home-screen">
+  <div class="status-bar">
+    <span id="homeTime">--:--</span> | Lizard OS | 🔋 100%
+  </div>
+  <div class="app-grid">
+    <div class="app app-blue" onclick="launch('ブラウザ')">🌐<span>ブラウザ</span></div>
+    <div class="app app-green" onclick="launch('設定')">⚙️<span>設定</span></div>
+    <div class="app app-yellow" onclick="launch('カメラ')">📷<span>カメラ</span></div>
+    <div class="app app-red" onclick="launch('電卓')">🧮<span>電卓</span></div>
+    <div class="app app-purple" onclick="launch('メモ')">📝<span>メモ</span></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
