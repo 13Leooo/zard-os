@@ -1,4 +1,7 @@
 /* Android integrations only. The copied style.css, including Zard Flow, is unchanged. */
+/* Native system bars and insets are owned by Android, not by the Web UI. */
+.status-bar, .gesture-bar { display: none; }
+.screen { top: 0; }
 .home-apps { display: flex; gap: 28px; }
 [data-screen="apps"] .flow { opacity: .45; }
 #app-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-bottom: 24px; }
@@ -7,3 +10,7 @@
 #grant-lock { background: #ffffff12; border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
 /* Keep Flow visible behind a translucent settings panel. */
 #settings { background: #10091930; }
+@media (max-height: 400px) {
+  .side-toggle, .side-buttons { top: 50%; transform: translateY(-50%); }
+  .home-apps { bottom: 24px; }
+}

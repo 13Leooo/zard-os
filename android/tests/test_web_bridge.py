@@ -76,6 +76,31 @@ try:
         assert page.locator('.flow-ribbon').first.evaluate('(el) => getComputedStyle(el).animationName') == 'none'
         assert not errors, errors
         print('PASS Android UI bridge: app list/launch, label escaping, media volume, permission state, lock request, power UI, unchanged Flow')
+        # Viewport represents the WebView after native system-bar/cutout insets.
+        for width, height in [(384, 776), (776, 320), (320, 568), (568, 280)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            page.reload()
+            page.emulate_media(reduced_motion='reduce')
+            expect(page.locator('.status-bar')).not_to_be_visible()
+            expect(page.locator('.gesture-bar')).not_to_be_visible()
+            expect(page.locator('#lock-time')).to_be_visible()
+            page.locator('#unlock').tap()
+            expect(page.locator('#home-time')).to_be_visible()
+            clock = page.locator('.home-clock').bounding_box()
+            apps = page.locator('.home-apps').bounding_box()
+            assert clock['y'] + clock['height'] <= apps['y'], (width, height, clock, apps)
+            for screen in ['home', 'settings', 'apps']:
+                page.evaluate('(name) => showScreen(name)', screen)
+                expect(page.locator('#' + screen)).to_have_class('screen active')
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                assert page.locator('.screen.active').evaluate('(el) => el.scrollWidth <= el.clientWidth')
+                page.locator('#side-toggle').tap()
+                for selector in ['#side-controls', '#side-toggle']:
+                    box = page.locator(selector).bounding_box()
+                    assert box['x'] >= 0 and box['y'] >= 0 and box['x'] + box['width'] <= width and box['y'] + box['height'] <= height, (selector, box)
+                page.locator('#side-toggle').tap()
+            print('PASS native-bar UI deduplication and portrait/landscape viewport', width, height)
+        assert not errors, errors
         browser.close()
 finally:
     server.shutdown()
