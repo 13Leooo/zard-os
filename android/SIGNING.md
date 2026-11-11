@@ -48,7 +48,18 @@ python3 android/tools/signing.py create-key --directory "$HOME/ZardSigning/v1"
 
 ## 3. Actions実行とAPK取得
 
-1. **Actions → Android debug APK → Run workflow** で `feature/zard-os-v1.1-android` を選んで実行。
+このワークフローはv1.1ブランチだけにあります。GitHubの「Run workflow」ボタンはデフォルトブランチにワークフローがないと表示されないため、mainを変更せず **pushで起動** します。今回の設定では、対象ブランチの空コミットも起動対象です。
+
+変更がステージされておらず、作業ツリーにも変更がないことを確認して、次を実行します（秘密鍵の再作成・Secretsの再登録は不要）。
+
+```sh
+git switch feature/zard-os-v1.1-android
+git pull --ff-only origin feature/zard-os-v1.1-android
+git commit --allow-empty -m "ci: request fixed-signature APK"
+git push origin feature/zard-os-v1.1-android
+```
+
+1. **Actions → Android debug APK** で、対象ブランチ・pushしたコミットの新しい実行を開きます。PR由来の実行も併記される場合は、pushの実行を選択します。
 2. 成功した実行の **Artifacts → zard-os-v1.1-debug** をダウンロード。
 3. ZIP内の `app-debug.apk` が固定署名APK、`signing-report.json` は公開証明書SHA-256・applicationId・versionCode・APKハッシュ・コミット・実行IDの検証記録です。秘密鍵は含みません。
 
@@ -58,9 +69,9 @@ python3 android/tools/signing.py create-key --directory "$HOME/ZardSigning/v1"
 
 ## 4. versionCodeと異なる実行間の検証
 
-Actionsでは **`1000 + github.run_number`** を使います。同じワークフローの新規実行ごとに増え、旧APKの1を上回ります。**Re-run jobsは同じ番号**なので、新しい番号が必要なら **Run workflow** で新規実行します。ワークフローの作り直し・フォーク等でカウンタが変わる場合は、配布済み最大値より大きくなるよう基準値を調整してから配布してください。
+Actionsでは **`1000 + github.run_number`** を使います。同じワークフローの新規実行ごとに増え、旧APKの1を上回ります。**Re-run jobsは同じ番号**なので、新しい番号が必要なら上記の**空コミットをpush**して新規実行します。ワークフローの作り直し・フォーク等でカウンタが変わる場合は、配布済み最大値より大きくなるよう基準値を調整してから配布してください。
 
-1. 初回の成功後、もう一度 **Run workflow** で別の実行を作ります。
+1. 初回の成功後、もう一度上記の空コミットをpushして別の実行を作ります。
 2. 両方のArtifactを別フォルダに展開し、`signing-report.json` の `runId` が異なること、`certificateSha256` が登録した指紋と一致すること、2回目の `versionCode` が大きいことを確認します。
 3. APK実物同士の検証も可能です。`ZARD_SIGNER_SHA256` に公開指紋、`ANDROID_HOME` にSDKパスを設定して実行します。
 

@@ -4,7 +4,7 @@ KotlinのホームActivityに、Web Prototype v1.0からコピーしたUIをWebV
 
 ## APK取得・インストール
 
-1. GitHubの **Actions → Android debug APK** を開き、`feature/zard-os-v1.1-android` の成功した実行を選びます。手動の場合は **Run workflow** でこのブランチを選択します。
+1. GitHubの **Actions → Android debug APK** を開き、`feature/zard-os-v1.1-android` の成功した実行を選びます。新しくビルドしたい場合は [空コミットのpushによる起動手順](SIGNING.md#3-actions実行とapk取得) を使います。デフォルトブランチにワークフローがない間は「Run workflow」ボタンは表示されません。
 2. **Artifacts → zard-os-v1.1-debug** をダウンロードしてZIPを展開し、`app-debug.apk` をAndroidへ転送します。Privateリポジトリの成果物はGitHubへのログインが必要です。保存期間は14日です。
 3. Android 8.0以上で、インストールに使うファイル管理アプリ等に必要な「不明なアプリのインストール」を許可してAPKを開きます。Android System WebViewは新しいバージョンを使用してください。
 4. アプリを開いて表示確認後、Androidの **設定 → アプリ → デフォルトのアプリ → ホームアプリ → Zard OS** を選びます。表示名や場所は端末によって異なります。

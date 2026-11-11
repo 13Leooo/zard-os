@@ -2,7 +2,7 @@ name: Android debug APK
 on:
   push:
     branches: [feature/zard-os-v1.1-android]
-    paths: ['android/**', '.github/workflows/android-debug.yml']
+    # Allow an empty-commit push to request a new fixed-signature build.
   pull_request:
     paths: ['android/**', '.github/workflows/android-debug.yml']
   workflow_dispatch:
