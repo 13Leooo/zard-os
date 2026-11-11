@@ -42,7 +42,8 @@ dt { font-size: 15px; } dd { text-align: right; max-width: 60%; margin: 0; color
 .side-toggle span { width: 3px; height: 100%; border-radius: 4px 0 0 4px; background: #bc6aff; box-shadow: 0 0 7px #b34dff, 0 0 14px #8624cf80; }
 .side-buttons { position: absolute; right: 28px; top: 32%; display: grid; gap: 4px; z-index: 2; padding: 4px; border-radius: 16px; background: #120b20f2; border: 1px solid #ad65ff30; }
 .side-buttons[hidden] { display: none; }
-.side-buttons button { width: 44px; min-height: 44px; background: #ffffff08; border-radius: 10px; font-size: 21px; }
+.side-buttons button { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; background: #ffffff08; border-radius: 10px; color: #d4b0ff; }
+.side-buttons svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .side-buttons button:active { background: #8d65b955; }
 .volume-feedback { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); padding: 12px 18px; background: #22202e; border-radius: 24px; font-size: 13px; white-space: nowrap; z-index: 3; }
 .gesture-bar { position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: 35%; width: 30%; height: 4px; border-radius: 10px; background: #ffffff85; pointer-events: none; }
