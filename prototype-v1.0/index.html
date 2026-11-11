@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#030207">
+  <title>Zard OS Prototype v1.0</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="device" data-screen="lock">
+    <div class="flow" aria-hidden="true"><div></div><div></div></div>
+    <header class="status-bar"><time id="status-time"></time><span id="battery">電池 100% · モック</span></header>
+
+    <section id="lock" class="screen active" aria-label="ロック画面">
+      <div class="lock-clock"><time id="lock-time"></time><p id="date"></p></div>
+      <button id="unlock" class="unlock" aria-label="ロック解除">⌃<span>上にスワイプしてロック解除</span></button>
+    </section>
+
+    <section id="home" class="screen" aria-label="ホーム画面" inert>
+      <div class="home-clock"><time id="home-time"></time><p>今日も、あなたのペースで。</p></div>
+      <div class="home-apps"><button id="open-settings" class="app"><span aria-hidden="true">⚙</span>設定</button></div>
+    </section>
+
+    <section id="settings" class="screen" aria-labelledby="settings-title" inert>
+      <div class="settings-heading"><button id="back" aria-label="ホームに戻る">‹</button><h1 id="settings-title">設定</h1></div>
+      <p class="section-label">基本設定 · モック表示</p>
+      <dl class="settings-list">
+        <div><dt>Wi-Fi</dt><dd>未接続</dd></div>
+        <div><dt>Bluetooth</dt><dd>オフ</dd></div>
+        <div><dt>ディスプレイ</dt><dd>ダーク</dd></div>
+        <div><dt>音量</dt><dd id="settings-volume">50%</dd></div>
+        <div><dt>バッテリー</dt><dd>100% · モック</dd></div>
+      </dl>
+      <p class="mock-note">端末の設定は変更されません。</p>
+    </section>
+
+    <aside class="side-buttons" aria-label="仮想サイドボタン">
+      <button id="volume-up" aria-label="音量を上げる">＋</button>
+      <button id="volume-down" aria-label="音量を下げる">−</button>
+      <button id="lock-button" aria-label="画面をロック">▣</button>
+      <button id="power-button" aria-label="電源メニューを開く">⏻</button>
+    </aside>
+    <output id="volume-feedback" class="volume-feedback" aria-live="polite" hidden></output>
+    <div class="gesture-bar" aria-hidden="true"></div>
+  </main>
+
+  <dialog id="power-menu" aria-labelledby="power-title">
+    <h2 id="power-title">電源メニュー</h2>
+    <p>プロトタイプのため、端末の電源は操作しません。</p>
+    <button id="power-off">電源を切る（モック）</button>
+    <button id="restart">再起動（モック）</button>
+    <button id="close-power">キャンセル</button>
+    <p id="power-result" role="status"></p>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>

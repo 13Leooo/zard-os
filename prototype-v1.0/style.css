@@ -1,0 +1,48 @@
+:root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #030207; color: #f5f2ff; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+button:focus-visible { outline: 2px solid #b5a0ff; outline-offset: 5px; }
+#device { position: relative; min-height: 100svh; overflow: hidden; isolation: isolate; background: #030207; }
+.flow { position: absolute; inset: -25%; pointer-events: none; z-index: -1; opacity: 1; transition: opacity 650ms ease; }
+.flow div { position: absolute; width: 48%; height: 105%; top: -5%; left: 20%; border-radius: 50%; background: radial-gradient(ellipse, #982bff99 0%, #7620ee55 30%, transparent 65%); filter: blur(24px); transform: rotate(35deg); animation: drift 14s ease-in-out infinite alternate; }
+.flow div + div { left: 45%; top: 15%; background: radial-gradient(ellipse, #146cffaa 0%, #1747c955 30%, transparent 65%); animation-delay: -7s; animation-direction: alternate-reverse; }
+[data-screen="home"] .flow { opacity: .45; }
+[data-screen="settings"] .flow { opacity: .2; }
+@keyframes drift { from { transform: translate(-12%, -8%) rotate(25deg); } to { transform: translate(12%, 8%) rotate(55deg); } }
+.status-bar { height: 56px; padding: max(20px, env(safe-area-inset-top)) 28px 0; display: flex; justify-content: space-between; font-size: 12px; letter-spacing: .03em; }
+.screen { position: absolute; inset: 56px 0 0; padding: 48px 60px 60px 32px; opacity: 0; visibility: hidden; transform: translateY(20px); transition: opacity 350ms ease, transform 350ms ease, visibility 350ms; }
+.screen.active { opacity: 1; visibility: visible; transform: translateY(0); }
+#lock { touch-action: none; user-select: none; }
+.lock-clock { text-align: center; margin-top: min(12vh, 100px); }
+.lock-clock time { font-size: clamp(64px, 17vw, 100px); font-weight: 250; letter-spacing: -.06em; line-height: 1.1; }
+.lock-clock p { font-size: 17px; margin-top: 16px; }
+.unlock { position: absolute; bottom: 65px; left: 24px; right: 48px; background: transparent; display: grid; gap: 10px; justify-items: center; font-size: 28px; }
+.unlock span { font-size: 12px; letter-spacing: .08em; }
+.home-clock { margin-top: 50px; }
+.home-clock time { font-size: 54px; font-weight: 300; }
+.home-clock p { color: #c2bbce; font-size: 13px; }
+.home-apps { position: absolute; bottom: 100px; left: 32px; }
+.app { display: grid; justify-items: center; gap: 12px; background: transparent; font-size: 12px; }
+.app span { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 20px; background: #ffffff17; border: 1px solid #ffffff20; font-size: 32px; }
+.settings-heading { display: flex; align-items: center; gap: 16px; }
+.settings-heading button { background: transparent; font-size: 36px; min-width: 40px; min-height: 44px; }
+h1 { font-size: 28px; font-weight: 500; }
+.section-label, .mock-note { color: #aaa4ba; font-size: 12px; }
+.settings-list { margin-top: 28px; }
+.settings-list div { padding: 21px 0; border-bottom: 1px solid #ffffff12; display: flex; justify-content: space-between; gap: 16px; }
+dt { font-size: 15px; } dd { margin: 0; color: #aaa4ba; font-size: 13px; }
+.mock-note { margin-top: 24px; }
+.side-buttons { position: absolute; right: 5px; top: 32%; display: grid; gap: 8px; z-index: 2; }
+.side-buttons button { width: 44px; min-height: 48px; background: #ffffff0c; border: 1px solid #ffffff12; border-radius: 12px 4px 4px 12px; font-size: 21px; }
+.side-buttons button:active { background: #8d65b955; }
+.volume-feedback { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); padding: 12px 18px; background: #22202e; border-radius: 24px; font-size: 13px; white-space: nowrap; z-index: 3; }
+.gesture-bar { position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: 35%; width: 30%; height: 4px; border-radius: 10px; background: #ffffff85; pointer-events: none; }
+dialog { width: min(340px, calc(100% - 40px)); border: 1px solid #ffffff20; border-radius: 24px; padding: 24px; background: #15121f; color: #f5f2ff; }
+dialog::backdrop { background: #000a; }
+dialog h2 { font-size: 21px; margin-top: 0; } dialog p { font-size: 13px; color: #bdb5cb; line-height: 1.7; }
+dialog button { display: block; width: 100%; padding: 14px; margin-top: 10px; border-radius: 12px; background: #ffffff0d; }
+#power-result:empty { display: none; }
+@media (min-width: 600px) { #device { max-width: 480px; margin: 0 auto; border-inline: 1px solid #ffffff10; } }
+@media (max-height: 600px) { .screen { padding-top: 8px; overflow-y: auto; } .lock-clock { margin-top: 10px; } .home-clock { margin-top: 12px; } .settings-list div { padding: 12px 0; } }
+@media (prefers-reduced-motion: reduce) { .flow div { animation: none; } .screen, .flow { transition: none; } }
