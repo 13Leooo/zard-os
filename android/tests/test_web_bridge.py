@@ -76,6 +76,7 @@ try:
         assert page.locator('.flow-ribbon').first.evaluate('(el) => getComputedStyle(el).animationName') == 'none'
         assert not errors, errors
         print('PASS Android UI bridge: app list/launch, label escaping, media volume, permission state, lock request, power UI, unchanged Flow')
+        touch_session = page.context.new_cdp_session(page)
         # Viewport represents the WebView after native system-bar/cutout insets.
         for width, height in [(384, 776), (768, 1024), (776, 320), (320, 568), (568, 280), (915, 360), (1280, 720)]:
             page.set_viewport_size({'width': width, 'height': height})
@@ -85,9 +86,35 @@ try:
             expect(page.locator('.gesture-bar')).not_to_be_visible()
             expect(page.locator('#lock-time')).to_be_visible()
             lock_box = page.locator('#device').bounding_box()
-            # The existing lock-screen layout is deliberately unchanged.
-            assert lock_box['width'] == (480 if width >= 600 else width)
-            page.locator('#unlock').tap()
+            assert lock_box['width'] == (width if width > height or width < 600 else 480)
+            clock_box = page.locator('.lock-clock').bounding_box()
+            unlock_box = page.locator('#unlock').bounding_box()
+            assert clock_box['y'] + clock_box['height'] <= unlock_box['y']
+            for box in [clock_box, unlock_box]:
+                assert box['x'] >= 0 and box['y'] >= 0 and box['x'] + box['width'] <= width and box['y'] + box['height'] <= height
+            if width > height:
+                assert lock_box['x'] == 0
+                for box in [clock_box, unlock_box]:
+                    assert abs(box['x'] + box['width'] / 2 - width / 2) < 1
+            # Exercise the same upward gesture with mouse and real touch events.
+            x, start_y, end_y = width / 2, height - 30, height - 190
+            page.mouse.move(x, start_y)
+            page.mouse.down()
+            page.mouse.move(x, end_y, steps=10)
+            page.mouse.up()
+            expect(page.locator('#home')).to_have_class('screen active')
+            page.evaluate("showScreen('lock')")
+            touch_session.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': start_y}]})
+            for y in range(start_y - 20, end_y - 1, -20):
+                touch_session.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y}]})
+                page.wait_for_timeout(20)
+            touch_session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            expect(page.locator('#home')).to_have_class('screen active')
+            page.evaluate("showScreen('lock')")
+            expect(page.locator('#unlock')).to_be_visible()
+            page.locator('#unlock').focus()
+            page.keyboard.press('Enter')
+            expect(page.locator('#home')).to_have_class('screen active')
             expect(page.locator('#home-time')).to_be_visible()
             clock = page.locator('.home-clock').bounding_box()
             apps = page.locator('.home-apps').bounding_box()
