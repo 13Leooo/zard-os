@@ -1,0 +1,141 @@
+"""UI/bridge contract checks; native calls are mocked, not Android device tests.
+Run: python3 android/tests/test_web_bridge.py (requires Python Playwright + Chromium).
+"""
+from pathlib import Path
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from playwright.sync_api import sync_playwright, expect
+
+root = Path(__file__).resolve().parents[1]
+assert (root / 'app/src/main/assets/ui/style.css').read_bytes() == (root.parent / 'prototype-v1.0/style.css').read_bytes()
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root / 'app/src/main/assets/ui')))
+Thread(target=server.serve_forever, daemon=True).start()
+try:
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+        page = browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.add_init_script("""
+          window.calls = [];
+          window.state = {volume: 40, volumeFixed: false, battery: 67, lockEnabled: false};
+          window.ZardAndroid = {
+            getState: () => JSON.stringify(state),
+            getApps: () => JSON.stringify([{label: '<img src=x onerror=alert(1)>', component: 'test/.App'}]),
+            launchApp: id => calls.push(['launch', id]),
+            changeMediaVolume: direction => {
+              calls.push(['volume', direction]);
+              state.volume = Math.max(0, Math.min(100, state.volume + direction * 10));
+              return JSON.stringify(state);
+            },
+            lockDevice: () => calls.push(['lock']),
+            requestLockPermission: () => calls.push(['permission'])
+          };
+        """)
+        page.goto(f'http://127.0.0.1:{server.server_port}/')
+        expect(page.locator('#battery')).to_have_text('電池 67%')
+        expect(page.locator('#lock-status')).to_have_text('利用不可（未許可）')
+        page.locator('#unlock').tap()
+        page.locator('#open-apps').tap()
+        expect(page.locator('#app-list button')).to_have_text('<img src=x onerror=alert(1)>')
+        assert page.locator('#app-list img').count() == 0
+        page.locator('#app-list button').tap()
+        assert page.evaluate('calls.at(-1)') == ['launch', 'test/.App']
+        page.locator('#apps-back').tap()
+        page.locator('#open-settings').tap()
+        page.locator('#grant-lock').tap()
+        assert page.evaluate('calls.at(-1)') == ['permission']
+        page.locator('#side-toggle').tap()
+        page.locator('#volume-up').tap()
+        expect(page.locator('#settings-volume')).to_have_text('50%')
+        page.locator('#volume-down').tap()
+        expect(page.locator('#settings-volume')).to_have_text('40%')
+        page.locator('#lock-button').tap()
+        assert page.evaluate('calls.at(-1)') == ['lock']
+        expect(page.locator('#settings')).to_have_class('screen active')
+        page.evaluate('state.lockEnabled = true; state.battery = null; refreshAndroidState()')
+        expect(page.locator('#lock-status')).to_have_text('利用可能（許可済み）')
+        expect(page.locator('#battery')).to_have_text('電池 --%')
+        expect(page.locator('#grant-lock')).not_to_be_visible()
+        page.locator('#side-toggle').tap()
+        page.locator('#power-button').tap()
+        before = page.evaluate('calls.length')
+        page.locator('#power-off').tap()
+        expect(page.locator('#power-status')).to_contain_text('実際の電源OFF・再起動は行いません')
+        page.locator('#power-restart').tap()
+        assert page.evaluate('calls.length') == before
+        page.locator('#power-lock').tap()
+        expect(page.locator('#lock')).to_have_class('screen active')
+        page.emulate_media(reduced_motion='reduce')
+        assert page.locator('.flow-ribbon').first.evaluate('(el) => getComputedStyle(el).animationName') == 'none'
+        assert not errors, errors
+        print('PASS Android UI bridge: app list/launch, label escaping, media volume, permission state, lock request, power UI, unchanged Flow')
+        touch_session = page.context.new_cdp_session(page)
+        # Viewport represents the WebView after native system-bar/cutout insets.
+        for width, height in [(384, 776), (768, 1024), (776, 320), (320, 568), (568, 280), (915, 360), (1280, 720)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            page.reload()
+            page.emulate_media(reduced_motion='reduce')
+            expect(page.locator('.status-bar')).not_to_be_visible()
+            expect(page.locator('.gesture-bar')).not_to_be_visible()
+            expect(page.locator('#lock-time')).to_be_visible()
+            lock_box = page.locator('#device').bounding_box()
+            assert lock_box['width'] == (width if width > height or width < 600 else 480)
+            clock_box = page.locator('.lock-clock').bounding_box()
+            unlock_box = page.locator('#unlock').bounding_box()
+            assert clock_box['y'] + clock_box['height'] <= unlock_box['y']
+            for box in [clock_box, unlock_box]:
+                assert box['x'] >= 0 and box['y'] >= 0 and box['x'] + box['width'] <= width and box['y'] + box['height'] <= height
+            if width > height:
+                assert lock_box['x'] == 0
+                for box in [clock_box, unlock_box]:
+                    assert abs(box['x'] + box['width'] / 2 - width / 2) < 1
+            # Exercise the same upward gesture with mouse and real touch events.
+            x, start_y, end_y = width / 2, height - 30, height - 190
+            page.mouse.move(x, start_y)
+            page.mouse.down()
+            page.mouse.move(x, end_y, steps=10)
+            page.mouse.up()
+            expect(page.locator('#home')).to_have_class('screen active')
+            page.evaluate("showScreen('lock')")
+            touch_session.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': start_y}]})
+            for y in range(start_y - 20, end_y - 1, -20):
+                touch_session.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y}]})
+                page.wait_for_timeout(20)
+            touch_session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            expect(page.locator('#home')).to_have_class('screen active')
+            page.evaluate("showScreen('lock')")
+            expect(page.locator('#unlock')).to_be_visible()
+            page.locator('#unlock').focus()
+            page.keyboard.press('Enter')
+            expect(page.locator('#home')).to_have_class('screen active')
+            expect(page.locator('#home-time')).to_be_visible()
+            clock = page.locator('.home-clock').bounding_box()
+            apps = page.locator('.home-apps').bounding_box()
+            assert clock['y'] + clock['height'] <= apps['y'], (width, height, clock, apps)
+            for screen in ['home', 'settings', 'apps']:
+                page.evaluate('(name) => showScreen(name)', screen)
+                expect(page.locator('#' + screen)).to_have_class('screen active')
+                device_box = page.locator('#device').bounding_box()
+                assert device_box['width'] == (width if width > height or width < 600 else 480)
+                if width > height:
+                    assert device_box['x'] == 0
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                assert page.locator('.screen.active').evaluate('(el) => el.scrollWidth <= el.clientWidth')
+                page.locator('#side-toggle').tap()
+                for selector in ['#side-controls', '#side-toggle']:
+                    box = page.locator(selector).bounding_box()
+                    assert box['x'] >= 0 and box['y'] >= 0 and box['x'] + box['width'] <= width and box['y'] + box['height'] <= height, (selector, box)
+                page.locator('#side-toggle').tap()
+            print('PASS native-bar UI deduplication and portrait/landscape viewport', width, height)
+        assert not errors, errors
+        browser.close()
+finally:
+    server.shutdown()
+    server.server_close()

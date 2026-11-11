@@ -1,0 +1,28 @@
+/* Android integrations only. The copied style.css, including Zard Flow, is unchanged. */
+/* Native system bars and insets are owned by Android, not by the Web UI. */
+.status-bar, .gesture-bar { display: none; }
+.screen { top: 0; }
+.home-apps { display: flex; gap: 28px; }
+[data-screen="apps"] .flow { opacity: .45; }
+#app-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-bottom: 24px; }
+#app-list button { min-height: 76px; padding: 12px 6px; border-radius: 16px; background: #ffffff12; overflow-wrap: anywhere; font-size: 12px; }
+#apps-status, #power-status { font-size: 12px; color: #c2bbce; }
+#grant-lock { background: #ffffff12; border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* Keep Flow visible behind a translucent settings panel. */
+#settings { background: #10091930; }
+@media (orientation: landscape) {
+  #device {
+    max-width: none; margin-inline: 0; border-inline: 0;
+  }
+  #lock {
+    display: flex; flex-direction: column; justify-content: space-between;
+    gap: 16px; padding: clamp(16px, 6vh, 48px) 64px;
+  }
+  #lock .lock-clock { margin-top: 0; }
+  #lock .lock-clock time { font-size: clamp(56px, 18vh, 100px); }
+  #lock .unlock { position: static; }
+}
+@media (max-height: 400px) {
+  .side-toggle, .side-buttons { top: 50%; transform: translateY(-50%); }
+  .home-apps { bottom: 24px; }
+}
