@@ -57,7 +57,41 @@ lock.addEventListener('pointercancel', () => { swipe = null; });
 document.querySelector('#unlock').addEventListener('click', () => showScreen('home'));
 document.querySelector('#open-settings').addEventListener('click', () => showScreen('settings'));
 document.querySelector('#back').addEventListener('click', () => showScreen('home'));
-document.querySelector('#lock-button').addEventListener('click', () => showScreen('lock'));
+const sideToggle = document.querySelector('#side-toggle');
+const sideControls = document.querySelector('#side-controls');
+function setSideOpen(open) {
+  sideControls.hidden = !open;
+  sideToggle.setAttribute('aria-expanded', String(open));
+  sideToggle.setAttribute('aria-label', open ? 'サイドボタンを収納' : 'サイドボタンを展開');
+}
+sideToggle.addEventListener('click', () => setSideOpen(sideControls.hidden));
+document.querySelector('#lock-button').addEventListener('click', () => {
+  showScreen('lock');
+  setSideOpen(false);
+});
+
+async function setupBattery() {
+  const label = document.querySelector('#battery');
+  const unavailable = () => { label.textContent = '電池 --%'; };
+  unavailable();
+  if (typeof navigator.getBattery !== 'function') return;
+  try {
+    const battery = await navigator.getBattery();
+    const update = () => {
+      const level = battery.level;
+      if (typeof level !== 'number' || !Number.isFinite(level) || level < 0 || level > 1) {
+        unavailable();
+        return;
+      }
+      label.textContent = `電池 ${Math.round(level * 100)}%`;
+    };
+    update();
+    battery.addEventListener('levelchange', update);
+  } catch {
+    unavailable();
+  }
+}
+setupBattery();
 
 function changeVolume(delta) {
   volume = Math.max(0, Math.min(100, volume + delta));
@@ -71,12 +105,11 @@ function changeVolume(delta) {
 document.querySelector('#volume-up').addEventListener('click', () => changeVolume(10));
 document.querySelector('#volume-down').addEventListener('click', () => changeVolume(-10));
 document.querySelector('#power-button').addEventListener('click', () => {
-  document.querySelector('#power-result').textContent = '';
   powerMenu.showModal();
 });
 document.querySelector('#close-power').addEventListener('click', () => powerMenu.close());
-for (const [id, action] of [['power-off', '電源オフ'], ['restart', '再起動']]) {
-  document.getElementById(id).addEventListener('click', () => {
-    document.querySelector('#power-result').textContent = `${action}を選択しました（モック）。実際の電源操作は行いません。`;
-  });
-}
+document.querySelector('#power-lock').addEventListener('click', () => {
+  powerMenu.close();
+  setSideOpen(false);
+  showScreen('lock');
+});

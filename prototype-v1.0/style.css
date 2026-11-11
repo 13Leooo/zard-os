@@ -1,17 +1,22 @@
-:root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #030207; color: #f5f2ff; }
+:root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #000000; color: #f5f2ff; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; touch-action: manipulation; }
 button:focus-visible { outline: 2px solid #b5a0ff; outline-offset: 5px; }
-#device { position: relative; min-height: 100svh; overflow: hidden; isolation: isolate; background: #030207; }
-.flow { position: absolute; inset: -25%; pointer-events: none; z-index: -1; opacity: 1; transition: opacity 650ms ease; }
-.flow div { position: absolute; width: 48%; height: 105%; top: -5%; left: 20%; border-radius: 50%; background: radial-gradient(ellipse, #982bff99 0%, #7620ee55 30%, transparent 65%); filter: blur(24px); transform: rotate(35deg); animation: drift 14s ease-in-out infinite alternate; }
-.flow div + div { left: 45%; top: 15%; background: radial-gradient(ellipse, #146cffaa 0%, #1747c955 30%, transparent 65%); animation-delay: -7s; animation-direction: alternate-reverse; }
+#device { position: relative; min-height: 100svh; overflow: hidden; isolation: isolate; background: #000000; }
+.flow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; opacity: 1; transition: opacity 650ms ease; }
+/* Original layered ribbons: a dark glass body, a lit rim and a narrow silk highlight.
+   Only transforms animate; no per-frame blur, geometry or JavaScript rendering. */
+.flow-ribbon { position: absolute; width: 125%; height: 110%; top: -20%; left: -46%; border-radius: 48% 52% 44% 56%; transform: rotate(-32deg); background: linear-gradient(105deg, #08000e 25%, #240449 49%, #581293 64%, #9b34e5 74%, #37055d 81%, #0c001a 90%); border-right: 2px solid #cb8bff; box-shadow: 8px 1px 16px #941aff60, inset -12px 0 24px #be53ff66, inset -2px 0 4px #edd2ff; animation: silk-flow 18s ease-in-out infinite alternate; }
+.flow-ribbon::before { content: ""; position: absolute; inset: 2% 4% 1% 8%; border-radius: inherit; border-right: 1px solid #e9c9ffb0; box-shadow: inset -9px 0 15px #c16bff40; background: linear-gradient(100deg, transparent 59%, #bf7bff20 74%, #f0d2ff75 80%, #5c168e45 83%, transparent 87%); }
+.flow-ribbon::after { content: ""; position: absolute; inset: 7% 11% 6% 14%; border-radius: inherit; border-right: 1px solid #ab4cff80; box-shadow: 5px 0 12px #620eb530; }
+.flow-ribbon-back { width: 110%; height: 95%; left: 25%; top: 41%; transform: rotate(34deg); background: linear-gradient(110deg, #03000c 24%, #16032c 49%, #54107f 68%, #7b2bba 78%, #111333 88%); border-right-color: #647fff; box-shadow: 5px 0 15px #225bff38, inset -8px 0 20px #7638e555, inset -2px 0 4px #a3a0ff; animation-name: silk-flow-back; animation-delay: -9s; }
 [data-screen="home"] .flow { opacity: .45; }
 [data-screen="settings"] .flow { opacity: .2; }
-@keyframes drift { from { transform: translate(-12%, -8%) rotate(25deg); } to { transform: translate(12%, 8%) rotate(55deg); } }
+@keyframes silk-flow { from { transform: translate(-3%, -3%) rotate(-32deg) scale(1); } to { transform: translate(9%, 7%) rotate(-18deg) scale(1.05); } }
+@keyframes silk-flow-back { from { transform: translate(2%, 3%) rotate(34deg); } to { transform: translate(-8%, -5%) rotate(20deg); } }
 .status-bar { height: 56px; padding: max(20px, env(safe-area-inset-top)) 28px 0; display: flex; justify-content: space-between; font-size: 12px; letter-spacing: .03em; }
-.screen { position: absolute; inset: 56px 0 0; padding: 48px 60px 60px 32px; opacity: 0; visibility: hidden; transform: translateY(20px); transition: opacity 350ms ease, transform 350ms ease, visibility 350ms; }
+.screen { overflow-y: auto; position: absolute; inset: 56px 0 0; padding: 48px 60px 60px 32px; opacity: 0; visibility: hidden; transform: translateY(20px); transition: opacity 350ms ease, transform 350ms ease, visibility 350ms; }
 .screen.active { opacity: 1; visibility: visible; transform: translateY(0); }
 #lock { touch-action: none; user-select: none; }
 .lock-clock { text-align: center; margin-top: min(12vh, 100px); }
@@ -31,10 +36,13 @@ h1 { font-size: 28px; font-weight: 500; }
 .section-label, .mock-note { color: #aaa4ba; font-size: 12px; }
 .settings-list { margin-top: 28px; }
 .settings-list div { padding: 21px 0; border-bottom: 1px solid #ffffff12; display: flex; justify-content: space-between; gap: 16px; }
-dt { font-size: 15px; } dd { margin: 0; color: #aaa4ba; font-size: 13px; }
+dt { font-size: 15px; } dd { text-align: right; max-width: 60%; margin: 0; color: #aaa4ba; font-size: 13px; }
 .mock-note { margin-top: 24px; }
-.side-buttons { position: absolute; right: 5px; top: 32%; display: grid; gap: 8px; z-index: 2; }
-.side-buttons button { width: 44px; min-height: 48px; background: #ffffff0c; border: 1px solid #ffffff12; border-radius: 12px 4px 4px 12px; font-size: 21px; }
+.side-toggle { position: absolute; right: 0; top: 32%; width: 24px; height: 196px; padding: 0; background: transparent; z-index: 3; display: grid; place-items: center end; }
+.side-toggle span { width: 3px; height: 100%; border-radius: 4px 0 0 4px; background: #bc6aff; box-shadow: 0 0 7px #b34dff, 0 0 14px #8624cf80; }
+.side-buttons { position: absolute; right: 28px; top: 32%; display: grid; gap: 4px; z-index: 2; padding: 4px; border-radius: 16px; background: #120b20f2; border: 1px solid #ad65ff30; }
+.side-buttons[hidden] { display: none; }
+.side-buttons button { width: 44px; min-height: 44px; background: #ffffff08; border-radius: 10px; font-size: 21px; }
 .side-buttons button:active { background: #8d65b955; }
 .volume-feedback { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); padding: 12px 18px; background: #22202e; border-radius: 24px; font-size: 13px; white-space: nowrap; z-index: 3; }
 .gesture-bar { position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: 35%; width: 30%; height: 4px; border-radius: 10px; background: #ffffff85; pointer-events: none; }
@@ -42,7 +50,7 @@ dialog { width: min(340px, calc(100% - 40px)); border: 1px solid #ffffff20; bord
 dialog::backdrop { background: #000a; }
 dialog h2 { font-size: 21px; margin-top: 0; } dialog p { font-size: 13px; color: #bdb5cb; line-height: 1.7; }
 dialog button { display: block; width: 100%; padding: 14px; margin-top: 10px; border-radius: 12px; background: #ffffff0d; }
-#power-result:empty { display: none; }
+
 @media (min-width: 600px) { #device { max-width: 480px; margin: 0 auto; border-inline: 1px solid #ffffff10; } }
 @media (max-height: 600px) { .screen { padding-top: 8px; overflow-y: auto; } .lock-clock { margin-top: 10px; } .home-clock { margin-top: 12px; } .settings-list div { padding: 12px 0; } }
 @media (prefers-reduced-motion: reduce) { .flow div { animation: none; } .screen, .flow { transition: none; } }
