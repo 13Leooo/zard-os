@@ -11,7 +11,7 @@ KotlinのホームActivityに、Web Prototype v1.0からコピーしたUIをWebV
 
 最初は元のホームアプリを残してください。同じ設定画面から元のホームへ戻せます。Zard OS内の設定画面はAndroid本体の設定アプリの代わりではありません。
 
-デバッグ用のAPKです。署名鍵はビルド環境が自動生成し、リポジトリや成果物へ秘密鍵を保存しません。異なるActions実行では署名鍵が変わる場合があるため、更新インストールできない場合は既存のデバッグ版をアンインストールしてからインストールしてください。
+固定署名のデバッグAPKです。初回の鍵作成・GitHub Secrets登録・移行・異なるActions実行間の検証は [SIGNING.md](SIGNING.md) を参照してください。旧自動生成署名からの移行時だけ再インストールが必要で、その後は同じ鍵と増加したversionCodeで更新します。署名設定がなければ配布ビルドは失敗します。
 
 ## 実装範囲
 
@@ -33,7 +33,7 @@ KotlinのホームActivityに、Web Prototype v1.0からコピーしたUIをWebV
 
 ## ローカルビルド
 
-JDK 17以上、Android SDK platform 35 / build-tools 35.0.0を用意します。Android Studioでも開けます。
+JDK 17以上、Android SDK platform 35 / build-tools 35.0.0を用意します。Android Studioでも開けます。[固定署名用の環境変数](SIGNING.md#ローカルビルド)の設定も必要です。
 
 ```sh
 cd android
