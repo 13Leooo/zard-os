@@ -1,0 +1,9 @@
+/* Android integrations only. The copied style.css, including Zard Flow, is unchanged. */
+.home-apps { display: flex; gap: 28px; }
+[data-screen="apps"] .flow { opacity: .45; }
+#app-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-bottom: 24px; }
+#app-list button { min-height: 76px; padding: 12px 6px; border-radius: 16px; background: #ffffff12; overflow-wrap: anywhere; font-size: 12px; }
+#apps-status, #power-status { font-size: 12px; color: #c2bbce; }
+#grant-lock { background: #ffffff12; border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* Keep Flow visible behind a translucent settings panel. */
+#settings { background: #10091930; }

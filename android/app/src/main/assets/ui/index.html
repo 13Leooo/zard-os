@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Zard OS Android v1.1</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="android.css">
+</head>
+<body>
+  <main id="device" data-screen="lock">
+    <div class="flow" aria-hidden="true"><div class="flow-ribbon"></div><div class="flow-ribbon flow-ribbon-back"></div></div>
+    <header class="status-bar"><time id="status-time"></time><span id="battery">電池 --%</span></header>
+
+    <section id="lock" class="screen active" aria-label="ロック画面">
+      <div class="lock-clock"><time id="lock-time"></time><p id="date"></p></div>
+      <button id="unlock" class="unlock" aria-label="ロック解除">⌃<span>上にスワイプしてロック解除</span></button>
+    </section>
+
+    <section id="home" class="screen" aria-label="ホーム画面" inert>
+      <div class="home-clock"><time id="home-time"></time><p>今日も、あなたのペースで。</p></div>
+      <div class="home-apps"><button id="open-settings" class="app"><span aria-hidden="true">⚙</span>設定</button><button id="open-apps" class="app"><span aria-hidden="true">▦</span>アプリ</button></div>
+    </section>
+
+    <section id="apps" class="screen" aria-labelledby="apps-title" inert>
+      <div class="settings-heading"><button id="apps-back" aria-label="ホームに戻る">‹</button><h1 id="apps-title">アプリ</h1></div>
+      <p id="apps-status" role="status"></p><div id="app-list"></div>
+    </section>
+
+    <section id="settings" class="screen" aria-labelledby="settings-title" inert>
+      <div class="settings-heading"><button id="back" aria-label="ホームに戻る">‹</button><h1 id="settings-title">設定</h1></div>
+      <p class="section-label">基本設定</p>
+      <dl class="settings-list">
+        <div><dt>ディスプレイ</dt><dd>ダーク · モック</dd></div>
+        <div><dt>アニメーション</dt><dd>Zard Flow<br>動きを減らすOS設定に対応</dd></div>
+        <div><dt>サウンド</dt><dd><span id="settings-volume">--%</span> · メディア</dd></div>
+        <div><dt>Wi-Fi</dt><dd>モック · 制御不可</dd></div>
+        <div><dt>Bluetooth</dt><dd>モック · 制御不可</dd></div>
+        <div><dt>端末ロック</dt><dd><span id="lock-status">利用不可（未許可）</span><br><button id="grant-lock">権限設定</button></dd></div>
+        <div><dt>システム情報</dt><dd>Zard OS v1.1<br>Androidホーム</dd></div>
+      </dl>
+      <p class="mock-note">モック項目は端末の設定を変更しません。</p>
+    </section>
+
+    <button id="side-toggle" class="side-toggle" aria-label="サイドボタンを展開" aria-expanded="false" aria-controls="side-controls"><span aria-hidden="true"></span></button>
+    <aside id="side-controls" class="side-buttons" hidden aria-label="仮想サイドボタン">
+      <button id="volume-up" aria-label="音量を上げる"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="volume-down" aria-label="音量を下げる"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>
+      <button id="lock-button" aria-label="画面をロック"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></button>
+      <button id="power-button" aria-label="電源メニューを開く"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v9M6.3 5.7a8 8 0 1 0 11.4 0"/></svg></button>
+    </aside>
+    <output id="volume-feedback" class="volume-feedback" aria-live="polite" hidden></output>
+    <div class="gesture-bar" aria-hidden="true"></div>
+  </main>
+
+  <dialog id="power-menu" aria-labelledby="power-title">
+    <h2 id="power-title">電源メニュー</h2>
+    <p>プロトタイプのため、端末の電源は操作しません。</p>
+    <button id="power-off">電源OFF（UIのみ）</button>
+    <button id="power-restart">再起動（UIのみ）</button>
+    <p id="power-status" role="status"></p>
+    <button id="power-lock">ロック画面へ戻る</button>
+    <button id="close-power">キャンセル</button>
+  </dialog>
+  <script src="app.js"></script>
+  <script src="android.js"></script>
+</body>
+</html>

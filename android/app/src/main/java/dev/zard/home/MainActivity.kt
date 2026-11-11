@@ -1,0 +1,193 @@
+package dev.zard.home
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Intent
+import android.media.AudioManager
+import android.os.BatteryManager
+import android.os.Bundle
+import android.os.Build
+import android.view.View
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import android.widget.FrameLayout
+import android.window.OnBackInvokedDispatcher
+import androidx.webkit.WebViewAssetLoader
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import kotlin.math.roundToInt
+
+class MainActivity : Activity() {
+    private lateinit var webView: WebView
+    private val audio by lazy { getSystemService(AudioManager::class.java) }
+    private val policy by lazy { getSystemService(DevicePolicyManager::class.java) }
+    private val admin by lazy { ComponentName(this, LockAdminReceiver::class.java) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        volumeControlStream = AudioManager.STREAM_MUSIC
+        webView = WebView(this)
+        webView.setBackgroundColor(android.graphics.Color.BLACK)
+        val content = FrameLayout(this).apply {
+            addView(webView, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        }
+        setContentView(content)
+        // Keep content outside status/navigation bars, including targetSdk 35 edge-to-edge devices.
+        content.setOnApplyWindowInsetsListener { view, insets ->
+            view.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+                insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            insets
+        }
+        content.requestApplyInsets()
+        val loader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+        webView.settings.apply {
+            javaScriptEnabled = true // Only bundled, local UI uses the narrowly scoped bridge.
+            allowFileAccess = false
+            allowContentAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            javaScriptCanOpenWindowsAutomatically = false
+            setSupportMultipleWindows(false)
+            domStorageEnabled = false
+        }
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
+                val uri = request.url
+                val allowed = setOf("index.html", "style.css", "app.js", "android.css", "android.js")
+                if (uri.scheme == "https" && uri.host == "appassets.androidplatform.net" &&
+                    uri.path?.removePrefix("/assets/ui/") in allowed && request.method == "GET") {
+                    loader.shouldInterceptRequest(uri)?.let { return it }
+                }
+                return WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden", emptyMap(),
+                    ByteArrayInputStream(ByteArray(0)))
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                refreshState()
+                if (intent.hasCategory(Intent.CATEGORY_HOME)) showHome()
+            }
+        }
+        webView.addJavascriptInterface(NativeBridge(), "ZardAndroid")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/ui/index.html")
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
+                handleBack()
+            }
+        }
+    }
+
+    private fun launcherActivities() = packageManager.queryIntentActivities(
+        Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
+    ).filter { it.activityInfo.packageName != packageName && it.activityInfo.exported }
+        .distinctBy { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
+        .sortedBy { it.loadLabel(packageManager).toString().lowercase() }
+
+    private fun state(): String = JSONObject().apply {
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        put("volume", if (max > 0) (audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100.0 / max).roundToInt() else 0)
+        put("volumeFixed", audio.isVolumeFixed)
+        put("lockEnabled", policy.isAdminActive(admin))
+        val battery = getSystemService(BatteryManager::class.java)
+            .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        put("battery", if (battery in 0..100) battery else JSONObject.NULL)
+    }.toString()
+
+    private fun refreshState() {
+        if (::webView.isInitialized) webView.evaluateJavascript("window.refreshAndroidState?.()", null)
+    }
+    private fun showHome() = webView.evaluateJavascript("showScreen('home'); setSideOpen(false)", null)
+
+    inner class NativeBridge {
+        @JavascriptInterface fun getState(): String = state()
+
+        @JavascriptInterface fun getApps(): String = JSONArray().apply {
+            launcherActivities().forEach {
+                put(JSONObject().put("label", it.loadLabel(packageManager).toString())
+                    .put("component", ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToString()))
+            }
+        }.toString()
+
+        @JavascriptInterface fun launchApp(value: String) {
+            // Never accept arbitrary intents or package names supplied by JavaScript.
+            val component = ComponentName.unflattenFromString(value) ?: return
+            if (launcherActivities().none {
+                ComponentName(it.activityInfo.packageName, it.activityInfo.name) == component
+            }) return
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                        .setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+                } catch (_: RuntimeException) {
+                    Toast.makeText(this@MainActivity, "このアプリは起動できません", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        @JavascriptInterface fun changeMediaVolume(direction: Int): String {
+            if (!audio.isVolumeFixed) {
+                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                val step = (max / 10.0).roundToInt().coerceAtLeast(1)
+                val delta = direction.coerceIn(-1, 1) * step
+                val current = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                try {
+                    audio.setStreamVolume(AudioManager.STREAM_MUSIC, (current + delta).coerceIn(0, max), 0)
+                } catch (_: SecurityException) {
+                    runOnUiThread { Toast.makeText(this@MainActivity, "メディア音量を変更できません", Toast.LENGTH_SHORT).show() }
+                }
+            }
+            return state()
+        }
+
+        @JavascriptInterface fun lockDevice() {
+            runOnUiThread {
+                if (!policy.isAdminActive(admin)) {
+                    Toast.makeText(this@MainActivity, "端末ロックは利用不可：設定で画面ロック権限を許可してください", Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
+                try { policy.lockNow() } catch (_: SecurityException) {
+                    Toast.makeText(this@MainActivity, "端末ロック権限が無効です", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
+        @JavascriptInterface fun requestLockPermission() {
+            runOnUiThread {
+                AlertDialog.Builder(this@MainActivity).setTitle("端末ロックを許可")
+                    .setMessage("Androidの確認画面で画面ロックのみを許可します。実行後はPIN等が必要になる場合があります。アンインストール前にAndroid設定で端末管理を解除してください。許可しなくてもホームは使えます。")
+                    .setNegativeButton("キャンセル", null)
+                    .setPositiveButton("Androidの確認画面へ") { _, _ ->
+                        try {
+                            startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                                .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
+                                .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "仮想サイドボタンから端末をロックするために使用します。"))
+                        } catch (_: RuntimeException) {
+                            Toast.makeText(this@MainActivity, "この端末では権限設定を開けません", Toast.LENGTH_LONG).show()
+                        }
+                    }.show()
+            }
+        }
+    }
+
+    override fun onResume() { super.onResume(); if (::webView.isInitialized) { webView.onResume(); refreshState() } }
+    override fun onPause() { if (::webView.isInitialized) webView.onPause(); super.onPause() }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); showHome(); refreshState() }
+    private fun handleBack() {
+        webView.evaluateJavascript("if (powerMenu.open) powerMenu.close(); else { showScreen('home'); setSideOpen(false); }", null)
+    }
+    @Deprecated("Used only on Android 12L and earlier")
+    override fun onBackPressed() { handleBack() }
+    override fun onDestroy() { webView.removeJavascriptInterface("ZardAndroid"); webView.destroy(); super.onDestroy() }
+}
