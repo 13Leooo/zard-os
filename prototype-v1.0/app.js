@@ -41,17 +41,18 @@ const lock = document.querySelector('#lock');
 lock.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0) return;
   swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  lock.setPointerCapture(event.pointerId);
 });
-lock.addEventListener('pointerup', event => {
+document.addEventListener('pointerup', event => {
   if (!swipe || swipe.id !== event.pointerId) return;
   const upward = swipe.y - event.clientY;
   const horizontal = Math.abs(swipe.x - event.clientX);
   swipe = null;
-  if (upward > 100 && upward > horizontal) showScreen('home');
+  // Finish the pointer/touch sequence before making its target inert.
+  if (upward > 100 && upward > horizontal) {
+    requestAnimationFrame(() => showScreen('home'));
+  }
 });
 lock.addEventListener('pointercancel', () => { swipe = null; });
-lock.addEventListener('lostpointercapture', () => { swipe = null; });
 // Keyboard and tap alternative to the swipe gesture.
 document.querySelector('#unlock').addEventListener('click', () => showScreen('home'));
 document.querySelector('#open-settings').addEventListener('click', () => showScreen('settings'));

@@ -67,7 +67,10 @@ with sync_playwright() as p:
     mobile.goto('http://127.0.0.1:8001/')
     session = touch.new_cdp_session(mobile)
     session.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': 170, 'y': 450}]})
-    session.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': 170, 'y': 250}]})
+    # Model a real gesture over multiple frames rather than a zero-duration fling.
+    for y in range(430, 249, -20):
+        session.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': 170, 'y': y}]})
+        mobile.wait_for_timeout(20)
     session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
     expect(mobile.locator('#home')).to_have_class('screen active')
     mobile.wait_for_function("getComputedStyle(document.querySelector('#home')).opacity === '1'")
@@ -76,5 +79,9 @@ with sync_playwright() as p:
     mobile.wait_for_function("getComputedStyle(document.querySelector('#settings')).opacity === '1' && getComputedStyle(document.querySelector('.flow')).opacity === '0.2'")
     expect(mobile.locator('#settings-title')).to_be_visible()
     mobile.screenshot(path=str(Path(gettempdir()) / 'zard-settings.png'))
+    mobile.locator('#lock-button').tap()
+    expect(mobile.locator('#unlock')).to_be_visible()
+    mobile.locator('#unlock').tap()
+    expect(mobile.locator('#home')).to_have_class('screen active')
     print('PASS real touch swipe and settings tap')
     browser.close()

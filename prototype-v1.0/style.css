@@ -1,7 +1,7 @@
 :root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #030207; color: #f5f2ff; }
 * { box-sizing: border-box; }
 body { margin: 0; }
-button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; touch-action: manipulation; }
 button:focus-visible { outline: 2px solid #b5a0ff; outline-offset: 5px; }
 #device { position: relative; min-height: 100svh; overflow: hidden; isolation: isolate; background: #030207; }
 .flow { position: absolute; inset: -25%; pointer-events: none; z-index: -1; opacity: 1; transition: opacity 650ms ease; }
