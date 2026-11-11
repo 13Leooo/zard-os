@@ -10,6 +10,11 @@
 #grant-lock { background: #ffffff12; border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
 /* Keep Flow visible behind a translucent settings panel. */
 #settings { background: #10091930; }
+@media (orientation: landscape) {
+  #device:is([data-screen="home"], [data-screen="settings"], [data-screen="apps"]) {
+    max-width: none; margin-inline: 0; border-inline: 0;
+  }
+}
 @media (max-height: 400px) {
   .side-toggle, .side-buttons { top: 50%; transform: translateY(-50%); }
   .home-apps { bottom: 24px; }

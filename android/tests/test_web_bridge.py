@@ -77,13 +77,16 @@ try:
         assert not errors, errors
         print('PASS Android UI bridge: app list/launch, label escaping, media volume, permission state, lock request, power UI, unchanged Flow')
         # Viewport represents the WebView after native system-bar/cutout insets.
-        for width, height in [(384, 776), (776, 320), (320, 568), (568, 280)]:
+        for width, height in [(384, 776), (768, 1024), (776, 320), (320, 568), (568, 280), (915, 360), (1280, 720)]:
             page.set_viewport_size({'width': width, 'height': height})
             page.reload()
             page.emulate_media(reduced_motion='reduce')
             expect(page.locator('.status-bar')).not_to_be_visible()
             expect(page.locator('.gesture-bar')).not_to_be_visible()
             expect(page.locator('#lock-time')).to_be_visible()
+            lock_box = page.locator('#device').bounding_box()
+            # The existing lock-screen layout is deliberately unchanged.
+            assert lock_box['width'] == (480 if width >= 600 else width)
             page.locator('#unlock').tap()
             expect(page.locator('#home-time')).to_be_visible()
             clock = page.locator('.home-clock').bounding_box()
@@ -92,6 +95,10 @@ try:
             for screen in ['home', 'settings', 'apps']:
                 page.evaluate('(name) => showScreen(name)', screen)
                 expect(page.locator('#' + screen)).to_have_class('screen active')
+                device_box = page.locator('#device').bounding_box()
+                assert device_box['width'] == (width if width > height or width < 600 else 480)
+                if width > height:
+                    assert device_box['x'] == 0
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 assert page.locator('.screen.active').evaluate('(el) => el.scrollWidth <= el.clientWidth')
                 page.locator('#side-toggle').tap()
