@@ -34,6 +34,16 @@ import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import kotlin.math.roundToInt
 
+// SharedPreferences.commit(false) may still replace the in-memory value.
+// Restore it on failure so a failed reset does not appear as an empty saved Dock.
+internal fun commitDockValue(previous: String?, next: String, write: (String?) -> Boolean): Boolean {
+    val saved = try { write(next) } catch (_: Exception) { false }
+    if (!saved) {
+        try { write(previous) } catch (_: Exception) { /* Still report the original failure. */ }
+    }
+    return saved
+}
+
 class MainActivity : Activity() {
     private companion object {
         const val SCREEN_STATE_KEY = "zard.currentScreen"
@@ -190,7 +200,11 @@ class MainActivity : Activity() {
             val components = (0 until input.length()).map { input.getString(it) }
             if (components.size > available.size || components.distinct().size != components.size ||
                 components.any { it !in available }) false
-            else dockPreferences.edit().putString("components", JSONArray(components).toString()).commit()
+            else commitDockValue(dockPreferences.getString("components", null), JSONArray(components).toString()) { value ->
+                val edit = dockPreferences.edit()
+                if (value == null) edit.remove("components") else edit.putString("components", value)
+                edit.commit()
+            }
         } catch (_: Exception) { false }
 
         @JavascriptInterface fun getState(): String = state()

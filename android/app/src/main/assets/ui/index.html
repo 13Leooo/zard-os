@@ -32,6 +32,12 @@
       <div class="settings-heading"><button id="dock-back" aria-label="ホームに戻る">‹</button><h1 id="dock-title">Edge Dock</h1></div>
       <p>上下ボタンで順序を変更できます。</p>
       <p id="dock-status" role="status"></p>
+      <button id="dock-reset" hidden>お気に入りを初期化</button>
+      <div id="dock-reset-confirm" role="group" aria-labelledby="dock-reset-message" hidden>
+        <p id="dock-reset-message">保存されたお気に入りデータを初期化します。この操作は取り消せません。続行しますか？</p>
+        <button id="dock-reset-cancel">キャンセル</button>
+        <button id="dock-reset-approve">初期化</button>
+      </div>
       <ol id="dock-selected"></ol>
       <h2>アプリを追加</h2><div id="dock-available"></div>
     </section>

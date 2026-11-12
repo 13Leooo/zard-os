@@ -3,6 +3,24 @@
 let dockApps = [];
 let dockOrder = [];
 const dockStatus = document.querySelector('#dock-status');
+const dockReset = document.querySelector('#dock-reset');
+const dockResetConfirm = document.querySelector('#dock-reset-confirm');
+let corruptDockValue = null;
+let pendingDockReset = null;
+
+function parseDockValue(raw) {
+  const saved = JSON.parse(raw);
+  if (!Array.isArray(saved) || saved.some(id => typeof id !== 'string')) {
+    throw new Error('invalid dock');
+  }
+  return saved;
+}
+
+function closeDockReset() {
+  pendingDockReset = null;
+  dockResetConfirm.hidden = true;
+  dockReset.hidden = corruptDockValue === null;
+}
 
 function dockButton(label, action) {
   const button = document.createElement('button');
@@ -85,22 +103,71 @@ function renderDock() {
 }
 
 function refreshDock(apps) {
+  corruptDockValue = null;
+  closeDockReset();
   try {
     if (!window.ZardAndroid?.getDock) {
       dockStatus.textContent = 'Androidアプリ内でのみ利用できます';
-      return;
+      return false;
     }
     dockApps = apps || JSON.parse(ZardAndroid.getApps());
-    const saved = JSON.parse(ZardAndroid.getDock());
-    if (!Array.isArray(saved)) throw new Error('invalid dock');
+    const raw = ZardAndroid.getDock();
+    if (typeof raw !== 'string') throw new Error('dock read failed');
+    let saved;
+    try {
+      saved = parseDockValue(raw);
+    } catch {
+      corruptDockValue = raw;
+      // Do not expose stale edit controls that could overwrite unreadable data.
+      for (const id of ['dock-icons', 'dock-selected', 'dock-available']) {
+        document.getElementById(id).replaceChildren();
+      }
+      dockReset.hidden = false;
+      dockStatus.textContent = 'Dockを読み込めませんでした。お気に入りを初期化して復旧できます。';
+      return false;
+    }
     // Uninstalled activities disappear; remaining entries retain their order.
     dockOrder = [...new Set(saved)].filter(id => dockApps.some(app => app.component === id));
     renderDock();
     dockStatus.textContent = dockApps.length ? (dockOrder.length ? '' : 'アプリを追加してください') : '起動可能なアプリがありません';
+    return true;
   } catch {
     dockStatus.textContent = 'Dockを読み込めませんでした。ホームに戻って再試行してください。';
+    return false;
   }
 }
+
+dockReset.addEventListener('click', () => {
+  if (corruptDockValue === null) return;
+  pendingDockReset = corruptDockValue;
+  dockReset.hidden = true;
+  dockResetConfirm.hidden = false;
+  document.querySelector('#dock-reset-cancel').focus();
+});
+document.querySelector('#dock-reset-cancel').addEventListener('click', () => {
+  closeDockReset();
+  dockReset.focus();
+});
+document.querySelector('#dock-reset-approve').addEventListener('click', () => {
+  const expected = pendingDockReset;
+  closeDockReset();
+  if (expected === null) return;
+  try {
+    // Re-read immediately before writing; consent applies only to the detected value.
+    if (ZardAndroid.getDock() !== expected) {
+      refreshDock();
+      dockStatus.textContent = '保存データが変更されたため、初期化せず再読み込みしました。';
+      return;
+    }
+    if (!ZardAndroid.saveDock('[]')) throw new Error('save failed');
+    if (refreshDock()) {
+      dockStatus.textContent = 'お気に入りを初期化しました。アプリを追加できます。';
+      document.querySelector('#dock-available button, #dock-back').focus();
+    }
+  } catch {
+    dockStatus.textContent = 'お気に入りを初期化できませんでした。もう一度お試しください。';
+  }
+});
 
 function openDockEditor() {
   refreshDock(); showScreen('dock-editor');

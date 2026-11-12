@@ -240,7 +240,7 @@ try:
             page.reload()
             page.locator('#unlock').tap()
             edit_dock(page)
-            expect(page.locator('#dock-status')).to_have_text('Dockを読み込めませんでした。ホームに戻って再試行してください。')
+            expect(page.locator('#dock-status')).to_have_text('Dockを読み込めませんでした。お気に入りを初期化して復旧できます。')
             assert page.evaluate('ZardAndroid.getDock()') == raw
             page.locator('#dock-back').tap()
             for entry, back in [('#open-settings', '#back'), ('#open-apps', '#apps-back')]:
