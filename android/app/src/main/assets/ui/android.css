@@ -72,3 +72,16 @@
 #volume-level::-webkit-progress-bar { background: #ffffff20; border-radius: 6px; }
 #volume-level::-webkit-progress-value { background: linear-gradient(90deg, #8624cf, #bc6aff); border-radius: 6px; }
 #volume-percent { font-variant-numeric: tabular-nums; }
+
+/* Home clock placement only; retain the existing typography and lock clock. */
+#home .home-clock {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 24px);
+  right: calc(env(safe-area-inset-right) + 24px);
+  left: calc(env(safe-area-inset-left) + 80px);
+  margin-top: 0;
+  text-align: right;
+}
+@media (max-height: 480px) {
+  #home .home-clock { right: calc(env(safe-area-inset-right) + 88px); }
+}

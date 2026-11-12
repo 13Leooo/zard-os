@@ -139,7 +139,7 @@ try:
         print('PASS Android UI bridge: app list/launch, label escaping, media volume, permission state, lock request, power UI, unchanged Flow')
         touch_session = page.context.new_cdp_session(page)
         # Viewport represents the WebView after native system-bar/cutout insets.
-        for width, height in [(384, 776), (768, 1024), (776, 320), (320, 568), (568, 280), (915, 360), (1280, 720)]:
+        for width, height in [(384, 776), (768, 1024), (776, 320), (320, 568), (568, 280), (915, 360), (760, 401), (760, 481), (1280, 720)]:
             page.set_viewport_size({'width': width, 'height': height})
             page.reload()
             page.emulate_media(reduced_motion='reduce')
@@ -177,10 +177,25 @@ try:
             page.keyboard.press('Enter')
             expect(page.locator('#home')).to_have_class('screen active')
             expect(page.locator('#home-time')).to_be_visible()
+            expect(page.locator('#open-apps')).to_be_focused()
             clock = page.locator('.home-clock').bounding_box()
             assert clock['x'] >= 0 and clock['y'] >= 0 and clock['x'] + clock['width'] <= width and clock['y'] + clock['height'] <= height
+            device_box = page.locator('#device').bounding_box()
+            right_margin = 88 if height <= 480 else 24
+            assert abs(clock['y'] - device_box['y'] - 24) < 1
+            content_right = page.locator('#device').evaluate('(el) => el.getBoundingClientRect().left + el.clientLeft + el.clientWidth')
+            assert abs(content_right - clock['x'] - clock['width'] - right_margin) < 1
+            assert page.locator('#home-time').evaluate('(el) => getComputedStyle(el).fontSize') == '54px'
+            assert page.locator('#home-time').evaluate('(el) => getComputedStyle(el).fontWeight') == '300'
+            assert page.locator('.home-clock').evaluate('(el) => getComputedStyle(el).textAlign') == 'right'
+            dock = page.locator('#edge-dock').bounding_box()
+            assert dock['x'] + dock['width'] <= clock['x']
+            page.locator('#side-toggle').tap()
+            for selector in ['#side-controls', '#side-toggle']:
+                side = page.locator(selector).bounding_box()
+                assert (clock['x'] + clock['width'] <= side['x'] or clock['y'] + clock['height'] <= side['y']), (width, height, clock, side)
+            page.locator('#side-toggle').tap()
             expect(page.locator('#home .home-apps')).to_have_count(0)
-            expect(page.locator('#open-apps')).to_be_focused()
             for screen in ['home', 'settings', 'apps']:
                 page.evaluate('(name) => showScreen(name)', screen)
                 expect(page.locator('#' + screen)).to_have_class('screen active')
@@ -225,6 +240,35 @@ try:
                 expect(page.locator('#home')).to_have_class('screen active')
                 assert page.evaluate('lastReportedScreen') == 'home'
             print('PASS restored screens, no initial transition, Back and bridge reporting', width, height)
+        # Model nonzero CSS safe-area values; native system-bar/cutout dispatch is a device check.
+        page.evaluate("""() => {
+          showScreen('home');
+          window.clockSafeStyles = [];
+          const visit = rules => {
+            for (const rule of rules) {
+              if (rule.style) {
+                clockSafeStyles.push([rule, rule.style.cssText]);
+                let value = rule.style.cssText;
+                for (const [side, pixels] of Object.entries({top: 28, right: 16, left: 20, bottom: 24})) {
+                  value = value.replaceAll(`env(safe-area-inset-${side})`, `${pixels}px`);
+                }
+                rule.style.cssText = value;
+              }
+              if (rule.cssRules) visit(rule.cssRules);
+            }
+          };
+          visit(document.querySelector('link[href="android.css"]').sheet.cssRules);
+        }""")
+        for width, height in [(384, 824), (824, 384)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            clock = page.locator('.home-clock').bounding_box()
+            device_box = page.locator('#device').bounding_box()
+            assert abs(clock['y'] - device_box['y'] - 52) < 1
+            right_margin = 104 if height <= 480 else 40
+            content_right = page.locator('#device').evaluate('(el) => el.getBoundingClientRect().left + el.clientLeft + el.clientWidth')
+            assert abs(content_right - clock['x'] - clock['width'] - right_margin) < 1
+        page.evaluate('clockSafeStyles.forEach(([rule, css]) => { rule.style.cssText = css; })')
+        print('PASS upper-right home clock typography, side control separation and simulated safe areas')
         page.reload()
         expect(page.locator('#lock')).to_have_class('screen active')
         for invalid in [None, '', 'missing', '<script>alert(1)</script>', {}]:
