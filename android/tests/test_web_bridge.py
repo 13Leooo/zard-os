@@ -1,6 +1,7 @@
 """UI/bridge contract checks; native calls are mocked, not Android device tests.
 Run: python3 android/tests/test_web_bridge.py (requires Python Playwright + Chromium).
 """
+import re
 from pathlib import Path
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -8,6 +9,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parents[1]
+app_version = re.search(r'versionName\s*=\s*"([^"]+)"', (root / 'app/build.gradle.kts').read_text()).group(1)
 assert (root / 'app/src/main/assets/ui/style.css').read_bytes() == (root.parent / 'prototype-v1.0/style.css').read_bytes()
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -27,6 +29,7 @@ try:
           window.state = {volume: 40, volumeFixed: false, battery: 67, lockEnabled: false};
           window.ZardAndroid = {
             onScreenChanged: screen => { window.lastReportedScreen = screen; },
+            getAppVersion: () => window.mockAppVersion,
             getState: () => JSON.stringify(state),
             getApps: () => JSON.stringify([{label: '<img src=x onerror=alert(1)>', component: 'test/.App'}]),
             launchApp: id => calls.push(['launch', id]),
@@ -50,6 +53,21 @@ try:
         assert page.evaluate('calls.at(-1)') == ['launch', 'test/.App']
         page.locator('#apps-back').tap()
         page.locator('#open-settings').tap()
+        # Use the real Gradle versionName as the bridge contract fixture.
+        page.evaluate('(version) => { mockAppVersion = version; refreshAppVersion(); }', app_version)
+        expect(page.locator('#app-version')).to_have_text(f'v{app_version}')
+        for bad_version in [None, '', '   ', 123, {}]:
+            page.evaluate('(value) => { mockAppVersion = value; refreshAppVersion(); }', bad_version)
+            expect(page.locator('#app-version')).to_have_text('取得できません')
+        page.evaluate("ZardAndroid.getAppVersion = () => { throw new Error('unavailable'); }; refreshAppVersion()")
+        expect(page.locator('#app-version')).to_have_text('取得できません')
+        page.evaluate('delete ZardAndroid.getAppVersion; refreshAppVersion()')
+        expect(page.locator('#app-version')).to_have_text('取得できません')
+        # Values are rendered as text, never HTML originating from the bridge.
+        page.evaluate("ZardAndroid.getAppVersion = () => '<img src=x onerror=alert(1)>'; refreshAppVersion()")
+        expect(page.locator('#app-version')).to_have_text('v<img src=x onerror=alert(1)>')
+        assert page.locator('#app-version img').count() == 0
+        page.evaluate('(version) => { mockAppVersion = version; ZardAndroid.getAppVersion = () => mockAppVersion; refreshAppVersion(); }', app_version)
         # Informational and unimplemented rows must not impersonate controls.
         rows = page.locator('#settings .settings-list > div')
         assert rows.locator('dt').all_text_contents() == ['ディスプレイ', 'アニメーション', 'サウンド', 'Wi-Fi', 'Bluetooth', '端末ロック', 'システム情報']
@@ -60,7 +78,7 @@ try:
             ['未実装', '接続状態の取得・ON/OFF切替はできません'],
             ['未実装', '接続状態の取得・ON/OFF切替はできません'],
             ['動作中（許可時）', 'Androidの端末ロック', '模擬ロック画面への移動とは異なります'],
-            ['Zard OS v1.1', 'Androidホーム'],
+            ['Zard OS v1.2（開発中）', f'Androidアプリ v{app_version}', 'Androidホーム'],
         ]
         for index, fragments in enumerate(expected_copy):
             for fragment in fragments:

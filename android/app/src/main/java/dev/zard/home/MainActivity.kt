@@ -195,6 +195,10 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun getState(): String = state()
 
+        @JavascriptInterface fun getAppVersion(): String = try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+        } catch (_: Exception) { "" }
+
         @JavascriptInterface fun getApps(): String = JSONArray().apply {
             launcherActivities().forEach {
                 val icon = try {

@@ -11,6 +11,17 @@ function applyAndroidState(state) {
   feedback.textContent = state.volumeFixed ? 'この端末の音量は固定されています' : `メディア音量 ${state.volume}%`;
 }
 
+function refreshAppVersion() {
+  let label = '取得できません';
+  try {
+    const version = window.ZardAndroid?.getAppVersion?.();
+    if (typeof version === 'string' && version.trim()) label = `v${version.trim()}`;
+  } catch {
+    // Version lookup is optional; keep the rest of the settings functional.
+  }
+  document.querySelector('#app-version').textContent = label;
+}
+
 function renderApps() {
   const list = document.querySelector('#app-list');
   list.replaceChildren();
@@ -63,4 +74,5 @@ for (const id of ['volume-up', 'volume-down']) {
     feedbackTimer = setTimeout(() => { feedback.hidden = true; }, 1600);
   });
 }
+refreshAppVersion();
 refreshAndroidState();
