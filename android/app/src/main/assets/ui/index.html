@@ -45,15 +45,15 @@
       <div class="settings-heading"><button id="back" aria-label="ホームに戻る">‹</button><h1 id="settings-title">設定</h1></div>
       <p class="section-label">基本設定</p>
       <dl class="settings-list">
-        <div><dt>ディスプレイ</dt><dd>ダーク · モック</dd></div>
-        <div><dt>アニメーション</dt><dd>Zard Flow<br>動きを減らすOS設定に対応</dd></div>
-        <div><dt>サウンド</dt><dd><span id="settings-volume">--%</span> · メディア</dd></div>
-        <div><dt>Wi-Fi</dt><dd>モック · 制御不可</dd></div>
-        <div><dt>Bluetooth</dt><dd>モック · 制御不可</dd></div>
-        <div><dt>端末ロック</dt><dd><span id="lock-status">利用不可（未許可）</span><br><button id="grant-lock">権限設定</button></dd></div>
+        <div><dt>ディスプレイ</dt><dd>表示のみ · ダーク固定<br>テーマ切替・明るさ調整は未実装</dd></div>
+        <div><dt>アニメーション</dt><dd>表示のみ · Zard Flow Premium Purpleを使用中<br>OSの「動きを減らす」設定に対応<br>Zard OS内のON/OFF切替は未実装</dd></div>
+        <div><dt>サウンド</dt><dd>表示のみ · メディア音量 <span id="settings-volume">--%</span><br>変更は右側の仮想音量ボタンから</dd></div>
+        <div><dt>Wi-Fi</dt><dd>未実装<br>接続状態の取得・ON/OFF切替はできません</dd></div>
+        <div><dt>Bluetooth</dt><dd>未実装<br>接続状態の取得・ON/OFF切替はできません</dd></div>
+        <div><dt>端末ロック</dt><dd>動作中（許可時）· Androidの端末ロック<br><span id="lock-status">利用不可（未許可）</span><br><button id="grant-lock">権限設定</button><br>模擬ロック画面への移動とは異なります</dd></div>
         <div><dt>システム情報</dt><dd>Zard OS v1.1<br>Androidホーム</dd></div>
       </dl>
-      <p class="mock-note">モック項目は端末の設定を変更しません。</p>
+      <p class="mock-note">「表示のみ」の項目はこの画面から変更できません。「未実装」の項目は端末の状態を取得・変更しません。</p>
     </section>
 
     <button id="side-toggle" class="side-toggle" aria-label="サイドボタンを展開" aria-expanded="false" aria-controls="side-controls"><span aria-hidden="true"></span></button>

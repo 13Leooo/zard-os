@@ -78,6 +78,8 @@ try:
         for width, height in [(384, 824), (824, 384)]:
             page.set_viewport_size({'width': width, 'height': height})
             page.emulate_media(reduced_motion='reduce')
+            # Wait for the preceding screen transition before measuring absolute positions.
+            page.wait_for_function("document.querySelector('#home').getAnimations().length === 0")
             dock = page.locator('#edge-dock').bounding_box()
             icon = page.locator('#dock-icons button').first.bounding_box()
             assert dock['y'] == 12 and abs(icon['y'] - dock['y'] - 50) < 1

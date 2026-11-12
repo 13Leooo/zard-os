@@ -50,6 +50,29 @@ try:
         assert page.evaluate('calls.at(-1)') == ['launch', 'test/.App']
         page.locator('#apps-back').tap()
         page.locator('#open-settings').tap()
+        # Informational and unimplemented rows must not impersonate controls.
+        rows = page.locator('#settings .settings-list > div')
+        assert rows.locator('dt').all_text_contents() == ['ディスプレイ', 'アニメーション', 'サウンド', 'Wi-Fi', 'Bluetooth', '端末ロック', 'システム情報']
+        expected_copy = [
+            ['表示のみ', 'ダーク固定', 'テーマ切替・明るさ調整は未実装'],
+            ['Zard Flow Premium Purple', 'OSの「動きを減らす」設定に対応', 'ON/OFF切替は未実装'],
+            ['表示のみ', 'メディア音量', '変更は右側の仮想音量ボタンから'],
+            ['未実装', '接続状態の取得・ON/OFF切替はできません'],
+            ['未実装', '接続状態の取得・ON/OFF切替はできません'],
+            ['動作中（許可時）', 'Androidの端末ロック', '模擬ロック画面への移動とは異なります'],
+            ['Zard OS v1.1', 'Androidホーム'],
+        ]
+        for index, fragments in enumerate(expected_copy):
+            for fragment in fragments:
+                expect(rows.nth(index)).to_contain_text(fragment)
+        assert rows.locator('button, input, select, [role="button"], [role="switch"], a').count() == 1
+        assert rows.locator('button').get_attribute('id') == 'grant-lock'
+        assert page.locator('.flow-ribbon').first.evaluate('(el) => getComputedStyle(el).animationName') == 'silk-flow'
+        for index in [0, 1, 2, 3, 4]:
+            before = page.evaluate('calls.length')
+            rows.nth(index).locator('dt').tap()
+            expect(page.locator('#settings')).to_have_class('screen active')
+            assert page.evaluate('calls.length') == before
         # Opening settings re-reads external changes, without rebuilding apps/Dock.
         page.evaluate("window.originalAppButton = document.querySelector('#app-list button'); state.volume = 70")
         page.locator('#back').tap()
