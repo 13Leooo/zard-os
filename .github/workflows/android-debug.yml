@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # This branch packages the reviewed PHASE 1 source, not later changes.
-          ref: 3b845d28726b5c7a2f59fbc8773b8cc93c0d33a5
+          ref: d88d2d2f1466f1b29ddc50fad22590ebd2a207b7
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -32,8 +32,10 @@ jobs:
         shell: bash
         run: |
           version_code=$((1000 + GITHUB_RUN_NUMBER))
+          test "$version_code" -gt 1017
           test "$version_code" -le 2100000000
           echo "ZARD_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+          echo "APK versionCode: $version_code (must exceed 1017)" >> "$GITHUB_STEP_SUMMARY"
       - uses: android-actions/setup-android@v3
         with:
           packages: '' # Skip the removed legacy 'tools' package; install the build SDK below.
@@ -52,7 +54,7 @@ jobs:
           --report android/app/build/outputs/apk/debug/signing-report.json
       - uses: actions/upload-artifact@v4
         with:
-          name: zard-os-v1.2-phase1-debug
+          name: zard-os-v1.2-phase1-ui-debug
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/apk/debug/signing-report.json
