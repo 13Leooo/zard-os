@@ -109,6 +109,22 @@ async function setupBattery() {
 }
 setupBattery();
 
+function renderVolumeFeedback(level, fixed = false, mock = false) {
+  const value = Math.max(0, Math.min(100, Number(level) || 0));
+  document.querySelector('#volume-level').value = value;
+  document.querySelector('#volume-percent').textContent = `${value}%`;
+  const note = document.querySelector('#volume-note');
+  note.textContent = fixed ? 'この端末の音量は固定されています' : (mock ? 'モック' : '');
+  note.hidden = !note.textContent;
+}
+
+function showVolumeFeedback() {
+  const feedback = document.querySelector('#volume-feedback');
+  feedback.hidden = false;
+  clearTimeout(feedbackTimer);
+  feedbackTimer = setTimeout(() => { feedback.hidden = true; }, 2000);
+}
+
 function changeVolume(delta) {
   if (window.ZardAndroid) {
     applyAndroidState(JSON.parse(ZardAndroid.changeMediaVolume(Math.sign(delta))));
@@ -116,11 +132,8 @@ function changeVolume(delta) {
   }
   volume = Math.max(0, Math.min(100, volume + delta));
   document.querySelector('#settings-volume').textContent = `${volume}%`;
-  const feedback = document.querySelector('#volume-feedback');
-  feedback.textContent = `音量 ${volume}% · モック`;
-  feedback.hidden = false;
-  clearTimeout(feedbackTimer);
-  feedbackTimer = setTimeout(() => { feedback.hidden = true; }, 1600);
+  renderVolumeFeedback(volume, false, true);
+  showVolumeFeedback();
 }
 document.querySelector('#volume-up').addEventListener('click', () => changeVolume(10));
 document.querySelector('#volume-down').addEventListener('click', () => changeVolume(-10));

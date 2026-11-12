@@ -54,3 +54,21 @@
 
 /* Initial Activity restoration should not animate from the HTML lock screen. */
 .restoring-screen .screen { transition: none; }
+
+/* Keep the passive volume overlay between the Dock and right-side controls. */
+.volume-feedback {
+  top: max(16px, calc(env(safe-area-inset-top) + 16px));
+  left: calc(env(safe-area-inset-left) + 80px);
+  right: calc(env(safe-area-inset-right) + 88px);
+  max-width: 240px; margin-inline: auto; transform: none;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px;
+  padding: 12px; border: 1px solid #ad65ff40; border-radius: 16px;
+  background: #120b20f2; white-space: normal; pointer-events: none;
+}
+.volume-feedback[hidden] { display: none; }
+.volume-label, #volume-note { grid-column: 1 / -1; }
+#volume-note { font-size: 11px; color: #c2bbce; }
+#volume-level { width: 100%; min-width: 0; height: 6px; align-self: center; border: 0; border-radius: 6px; overflow: hidden; accent-color: #bc6aff; }
+#volume-level::-webkit-progress-bar { background: #ffffff20; border-radius: 6px; }
+#volume-level::-webkit-progress-value { background: linear-gradient(90deg, #8624cf, #bc6aff); border-radius: 6px; }
+#volume-percent { font-variant-numeric: tabular-nums; }

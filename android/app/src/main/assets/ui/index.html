@@ -69,7 +69,12 @@
       <button id="lock-button" aria-label="画面をロック"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></button>
       <button id="power-button" aria-label="電源メニューを開く"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v9M6.3 5.7a8 8 0 1 0 11.4 0"/></svg></button>
     </aside>
-    <output id="volume-feedback" class="volume-feedback" aria-live="polite" hidden></output>
+    <output id="volume-feedback" class="volume-feedback" aria-live="polite" hidden>
+      <span class="volume-label">メディア音量</span>
+      <progress id="volume-level" max="100" value="0" aria-label="メディア音量"></progress>
+      <span id="volume-percent">--%</span>
+      <span id="volume-note" hidden></span>
+    </output>
     <div class="gesture-bar" aria-hidden="true"></div>
   </main>
 

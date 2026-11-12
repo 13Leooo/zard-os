@@ -7,8 +7,7 @@ function applyAndroidState(state) {
   lockButton.setAttribute('aria-label', state.lockEnabled ? '端末をロック' : '端末ロックは利用不可（未許可）');
   document.querySelector('#lock-status').textContent = state.lockEnabled ? '利用可能（許可済み）' : '利用不可（未許可）';
   document.querySelector('#grant-lock').hidden = state.lockEnabled;
-  const feedback = document.querySelector('#volume-feedback');
-  feedback.textContent = state.volumeFixed ? 'この端末の音量は固定されています' : `メディア音量 ${state.volume}%`;
+  renderVolumeFeedback(state.volume, state.volumeFixed);
 }
 
 function refreshAppVersion() {
@@ -68,10 +67,7 @@ document.querySelector('#power-button').addEventListener('click', () => {
 });
 for (const id of ['volume-up', 'volume-down']) {
   document.getElementById(id).addEventListener('click', () => {
-    const feedback = document.querySelector('#volume-feedback');
-    feedback.hidden = false;
-    clearTimeout(feedbackTimer);
-    feedbackTimer = setTimeout(() => { feedback.hidden = true; }, 1600);
+    showVolumeFeedback();
   });
 }
 refreshAppVersion();
