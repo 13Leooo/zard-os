@@ -42,4 +42,36 @@ class NotificationStoreTest {
         assertEquals("notifications", state.screen)
         state.onHomeIntent(); assertEquals("home", state.screen)
     }
+    @Test fun deletionRequestsKeepRowsUntilConfirmedAndFailuresAreRetryable() {
+        NotificationStore.replace(listOf(item("a", 1), item("b", 2)))
+        assertTrue(NotificationStore.requestDeletion("a"))
+        assertEquals("pending", NotificationStore.deletionState("a"))
+        assertEquals(2, NotificationStore.snapshot().second.size)
+        assertFalse(NotificationStore.requestDeletion("a"))
+        NotificationStore.deletionFailed("a")
+        assertEquals("failed", NotificationStore.deletionState("a"))
+        assertEquals(2, NotificationStore.snapshot().second.size)
+        assertTrue(NotificationStore.requestDeletion("a"))
+        NotificationStore.removed("a")
+        assertEquals(listOf("b"), NotificationStore.snapshot().second.map { it.key })
+        assertEquals("", NotificationStore.deletionState("a"))
+    }
+    @Test fun staleNonClearableAndDisconnectedKeysCannotBeRequested() {
+        val fixed = item("fixed", 1).copy(clearable = false)
+        NotificationStore.replace(listOf(fixed, item("a", 2)))
+        assertFalse(NotificationStore.requestDeletion("missing"))
+        assertFalse(NotificationStore.requestDeletion("fixed"))
+        assertTrue(NotificationStore.requestDeletion("a"))
+        NotificationStore.disconnect()
+        assertEquals("", NotificationStore.deletionState("a"))
+        assertFalse(NotificationStore.requestDeletion("a"))
+    }
+    @Test fun verifiedSnapshotAbsenceClearsPendingOnlyForRemovedKeys() {
+        NotificationStore.replace(listOf(item("a", 1), item("b", 2)))
+        NotificationStore.requestDeletion("a")
+        NotificationStore.replace(listOf(item("b", 2)))
+        assertEquals("", NotificationStore.deletionState("a"))
+        assertEquals(listOf("b"), NotificationStore.snapshot().second.map { it.key })
+    }
+
 }

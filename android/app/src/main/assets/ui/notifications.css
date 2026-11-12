@@ -1,10 +1,10 @@
 /* Notification-only styles. The clock typography and placement stay untouched. */
 #notification-preview {
-  position: absolute; min-height: 44px; padding: 8px 64px 8px 0;
+  position: absolute; min-height: 44px; padding: 8px 0;
   background: transparent; border-top: 1px solid #bc6aff50;
   text-align: left; font-size: 13px; z-index: 1;
 }
-#notification-preview-content { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#notification-preview-content { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .notification-short { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .notification-icon { flex: 0 0 24px; width: 24px; height: 24px; color: #bc6aff; display: grid; place-items: center; }
 .notification-icon img { width: 24px; height: 24px; object-fit: contain; border-radius: 6px; }
@@ -13,6 +13,10 @@
 #notification-access { padding: 12px; border-radius: 12px; background: #ffffff12; min-height: 44px; }
 #notification-list { list-style: none; padding: 0; }
 #notification-list li { display: flex; gap: 12px; padding-block: 16px; border-bottom: 1px solid #ffffff18; }
-#notification-list li > div { min-width: 0; overflow-wrap: anywhere; }
+#notification-list li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #notification-list strong { font-size: 14px; }
 #notification-list p { font-size: 13px; margin: 6px 0 0; white-space: pre-wrap; }
+
+.notification-delete { flex: 0 0 44px; width: 44px; min-height: 44px; align-self: flex-start; border-radius: 10px; background: #ffffff12; font-size: 22px; }
+.notification-delete:disabled { opacity: .4; cursor: default; }
+#notifications-action-status { font-size: 12px; color: #c2bbce; }

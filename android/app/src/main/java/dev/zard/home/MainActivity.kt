@@ -220,9 +220,15 @@ class MainActivity : Activity() {
                     if (allowed && connected) values.forEach { item ->
                         put(JSONObject().put("key", item.key).put("packageName", item.packageName)
                             .put("appName", item.appName).put("title", item.title).put("text", item.text)
-                            .put("postTime", item.postTime).put("icon", item.icon))
+                            .put("postTime", item.postTime).put("icon", item.icon).put("clearable", item.clearable)
+                            .put("deleteState", NotificationStore.deletionState(item.key)))
                     }
                 }).toString()
+        }
+        @JavascriptInterface fun dismissNotification(key: String): String {
+            if (!notificationAccess()) return "denied"
+            if (NotificationStore.snapshot().second.none { it.key == key }) return "stale"
+            return ZardNotificationListener.dismiss(key)
         }
         @JavascriptInterface fun openNotificationAccessSettings() {
             runOnUiThread {

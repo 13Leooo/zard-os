@@ -9,9 +9,17 @@ function positionNotificationPreview() {
     const clock = notificationClock.getBoundingClientRect();
     const home = document.querySelector('#home');
     const parent = home.getBoundingClientRect();
-    notificationPreview.style.left = `${clock.left - parent.left + home.scrollLeft}px`;
-    notificationPreview.style.top = `${clock.bottom - parent.top + home.scrollTop + 8}px`;
-    notificationPreview.style.width = `${clock.width}px`;
+    const controls = document.querySelector('#side-controls');
+    // Use 32% of the home viewport. Reserve room for the right controls if the row crosses them.
+    const top = clock.bottom - parent.top + home.scrollTop + 8;
+    const controlsTop = parent.height <= 400
+      ? (parent.height - (controls.offsetHeight || 198)) / 2 : parent.height * .32;
+    const crossesControls = clock.bottom + 8 + 44 > parent.top + controlsTop;
+    const right = Math.max(parent.width * .06, crossesControls ? 88 : 0);
+    const width = Math.max(0, Math.min(parent.width * .32, parent.width - right - 80));
+    notificationPreview.style.left = `${parent.width - right - width + home.scrollLeft}px`;
+    notificationPreview.style.top = `${top}px`;
+    notificationPreview.style.width = `${width}px`;
   });
 }
 new ResizeObserver(positionNotificationPreview).observe(notificationClock);
@@ -38,6 +46,8 @@ window.refreshNotifications = () => {
   const preview = document.querySelector('#notification-preview-content');
   const status = document.querySelector('#notifications-status');
   const permission = document.querySelector('#notification-permission');
+  const actionStatus = document.querySelector('#notifications-action-status');
+  actionStatus.textContent = '';
   list.replaceChildren(); preview.replaceChildren(); permission.hidden = true;
   let state;
   try {
@@ -74,7 +84,26 @@ window.refreshNotifications = () => {
         const heading = document.createElement('p'); heading.textContent = title; content.append(heading);
       }
       const text = document.createElement('p'); text.textContent = body; content.append(text);
-      row.append(notificationIcon(item), content); list.append(row);
+      const remove = document.createElement('button');
+      remove.className = 'notification-delete'; remove.textContent = '×';
+      remove.setAttribute('aria-label', `この通知を削除：${name.textContent}`);
+      remove.title = item.clearable === true ? 'この通知を削除' : 'この通知は削除できません';
+      remove.disabled = item.clearable !== true || item.deleteState === 'pending'
+        || typeof window.ZardAndroid?.dismissNotification !== 'function';
+      if (item.deleteState === 'pending') {
+        remove.textContent = '…'; remove.setAttribute('aria-busy', 'true');
+        actionStatus.textContent = '通知の削除を確認しています…';
+      } else if (item.deleteState === 'failed') actionStatus.textContent = '通知の削除を確認できませんでした。';
+      remove.addEventListener('click', event => {
+        event.stopPropagation();
+        let result;
+        try { result = ZardAndroid.dismissNotification(item.key); } catch { result = 'failed'; }
+        refreshNotifications();
+        actionStatus.textContent = ({requested:'通知の削除を確認しています…', denied:'通知アクセスの許可が必要です。',
+          stale:'この通知は既に存在しません。', not_clearable:'この通知は削除できません。',
+          unavailable:'通知に接続していません。'})[result] || '通知の削除を確認できませんでした。';
+      });
+      row.append(notificationIcon(item), content, remove); list.append(row);
     });
   }
   positionNotificationPreview();

@@ -93,7 +93,8 @@ try:
             page.wait_for_function('''() => {
               const a=document.querySelector('.home-clock').getBoundingClientRect();
               const b=document.querySelector('#notification-preview').getBoundingClientRect();
-              return Math.abs(a.width-b.width)<1 && Math.abs(b.top-a.bottom-8)<1;
+              const h=document.querySelector('#home').getBoundingClientRect();
+              return Math.abs(b.width-h.width*.32)<1 && Math.abs(b.top-a.bottom-8)<1;
             }''')
             assert clock_geometry() == before
             assert page.locator('.notification-short').evaluate("""el => {
@@ -103,7 +104,17 @@ try:
             preview = page.locator('#notification-preview').bounding_box()
             dock = page.locator('#edge-dock').bounding_box()
             assert preview['x'] >= dock['x'] + dock['width']
+            assert preview['x'] + preview['width'] <= width
+            assert .30 <= preview['width'] / page.locator('#home').bounding_box()['width'] <= .33
             assert preview['y'] + preview['height'] <= height
+            page.evaluate('setSideOpen(true)')
+            for button in page.locator('#side-controls button').all():
+                bounds = button.bounding_box()
+                if bounds:
+                    assert (preview['x'] + preview['width'] <= bounds['x']
+                            or preview['y'] + preview['height'] <= bounds['y']
+                            or preview['y'] >= bounds['y'] + bounds['height'])
+            page.evaluate('setSideOpen(false)')
             assert page.locator('#notification-preview').evaluate('(el) => el.scrollWidth <= el.clientWidth')
             page.locator('#notification-preview').click()
             expect(page.locator('#notifications')).to_have_class('screen active')
