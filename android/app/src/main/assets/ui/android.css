@@ -30,8 +30,9 @@
 /* Native system-bar/cutout insets remain authoritative. Leave extra room on
    the curved left edge, with a 44px target around each small round icon. */
 #home { padding-left: 80px; }
-#edge-dock { position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom)); width: 48px; display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; }
-#dock-icons { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; }
+#edge-dock { position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); max-height: calc(100% - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))); width: 48px; display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; }
+/* Four 44px targets and three 6px gaps; flex shrink handles short viewports. */
+#dock-icons { max-height: 194px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; }
 #edge-dock button { flex-shrink: 0; width: 44px; height: 44px; padding: 6px; border-radius: 50%; background: #21162dcc; }
 #edge-dock img { display: block; width: 32px; height: 32px; border-radius: 50%; object-fit: contain; }
 #edge-dock img[hidden], #edge-dock span[hidden] { display: none; }

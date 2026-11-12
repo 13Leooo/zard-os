@@ -119,11 +119,12 @@ function enableDockEditing(button) {
     start = { x: event.clientX, y: event.clientY };
     timer = setTimeout(() => { held = true; }, 550);
   });
+  const cancelGesture = () => { if (start) suppressClick = true; cancel(); };
   button.addEventListener('pointermove', event => {
-    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) cancel();
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) cancelGesture();
   });
-  button.addEventListener('pointerleave', cancel);
-  button.addEventListener('pointercancel', cancel);
+  button.addEventListener('pointerleave', cancelGesture);
+  button.addEventListener('pointercancel', cancelGesture);
   button.addEventListener('pointerup', () => {
     const edit = held;
     cancel();

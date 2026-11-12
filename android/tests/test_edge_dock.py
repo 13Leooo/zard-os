@@ -101,10 +101,59 @@ try:
             page.wait_for_function("document.querySelector('#edge-dock').getBoundingClientRect().top === 28")
             dock = page.locator('#edge-dock').bounding_box()
             icon = page.locator('#dock-icons button').first.bounding_box()
-            assert dock['x'] == 20 and dock['y'] + dock['height'] == height - 24
+            assert dock['x'] == 20 and dock['y'] + dock['height'] <= height - 24
             assert abs(icon['y'] - dock['y'] - 50) < 1
         page.evaluate('safeAreaStyles.forEach(([rule, original]) => { rule.style.cssText = original; })')
         print('PASS top alignment and nonzero safe-area insets in portrait/landscape')
+        # Zero to four favorites use only their content height; more cap at four.
+        page.evaluate('apps = Array.from({length: 10}, (_, i) => ({label: `Count ${i}`, component: `test/.Count${i}`}))')
+        for width, height in [(384, 824), (824, 384), (568, 220)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            for count in [0, 1, 4, 5, 10]:
+                page.evaluate('(count) => { ZardAndroid.saveDock(JSON.stringify(apps.slice(0, count).map(a => a.component))); refreshAndroidState(); }', count)
+                dock = page.locator('#edge-dock').bounding_box()
+                first = page.locator('#open-apps').bounding_box()
+                last = page.locator('#open-settings').bounding_box()
+                assert first['y'] == 12 and last['y'] + last['height'] <= height - 12
+                assert first['height'] == last['height'] == 44
+                expected = min(194, count * 44 + max(0, count - 1) * 6, height - 24 - 100) if count else 0
+                actual = page.locator('#dock-icons').evaluate('(el) => el.clientHeight')
+                assert actual == expected, (width, height, count, actual, expected)
+                assert abs(dock['height'] - (94 if count == 0 else 100 + expected)) < 1
+                assert page.evaluate('JSON.parse(ZardAndroid.getDock()).length') == count
+                if count >= 5:
+                    fixed = [first, last]
+                    page.locator('#dock-icons button').last.scroll_into_view_if_needed()
+                    assert fixed == [page.locator(s).bounding_box() for s in ['#open-apps', '#open-settings']]
+                    page.locator('#dock-icons button').last.tap()
+                    assert page.evaluate('calls.at(-1)') == f'test/.Count{count - 1}'
+            print('PASS content height, four-favorite cap and scrolling for 0/1/4/5/10', width, height)
+        # Touch scrolling cancels the pending hold and never launches an app.
+        page.set_viewport_size({'width': 384, 'height': 824})
+        page.locator('#dock-icons').evaluate('(el) => { el.scrollTop = 0; }')
+        scroll_box = page.locator('#dock-icons').bounding_box()
+        touch = page.context.new_cdp_session(page)
+        before = page.evaluate('calls.length')
+        x, y = scroll_box['x'] + 22, scroll_box['y'] + scroll_box['height'] - 20
+        touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+        for delta in range(10, 121, 10):
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y - delta}]})
+            page.wait_for_timeout(20)
+        page.wait_for_timeout(650)
+        touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        expect(page.locator('#home')).to_have_class('screen active')
+        assert page.evaluate('calls.length') == before
+        assert page.locator('#dock-icons').evaluate('(el) => el.scrollTop > 0')
+        # Also suppress a click delivered after a moved/cancelled pointer sequence.
+        button = page.locator('#dock-icons button').first
+        button.dispatch_event('pointerdown', {'isPrimary': True, 'button': 0, 'clientX': 30, 'clientY': 90})
+        button.dispatch_event('pointermove', {'clientX': 30, 'clientY': 60})
+        page.wait_for_timeout(600)
+        button.dispatch_event('pointerup')
+        button.dispatch_event('click')
+        assert page.evaluate('calls.length') == before
+        expect(page.locator('#home')).to_have_class('screen active')
+        print('PASS real touch scrolling and moved-pointer click/long-press suppression')
         # Many apps must scroll within the dock, including in landscape.
         page.evaluate('''apps = Array.from({length: 24}, (_,i) => ({label: `App ${i}`, component: `test/.Many${i}`}));
           ZardAndroid.saveDock(JSON.stringify(apps.map(a => a.component))); refreshAndroidState();''')
