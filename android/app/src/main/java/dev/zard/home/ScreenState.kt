@@ -2,7 +2,7 @@ package dev.zard.home
 
 /** Temporary screen selection only; no preferences, overlays or app data. */
 internal class ScreenState(savedScreen: String?, launchedFromHome: Boolean) {
-    private val restorable = setOf("home", "apps", "settings", "lock")
+    private val restorable = setOf("home", "apps", "settings", "lock", "notifications")
 
     // WebView bridge calls arrive on its own thread; Android saves on the UI thread.
     @Volatile var screen: String = savedScreen?.takeIf { it in restorable }

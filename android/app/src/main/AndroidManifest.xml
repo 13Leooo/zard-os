@@ -21,6 +21,10 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <service android:name=".ZardNotificationListener" android:exported="false"
+            android:label="Zard OS 通知アクセス" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
         <!-- This permission protects the receiver; it is not requested by the app. -->
         <receiver android:name=".LockAdminReceiver" android:permission="android.permission.BIND_DEVICE_ADMIN"
             android:exported="true" android:label="Zard OS 画面ロック">

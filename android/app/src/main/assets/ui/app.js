@@ -16,7 +16,7 @@ function showScreen(name) {
     screen.classList.toggle('active', active);
   }
   window.ZardAndroid?.onScreenChanged?.(name);
-  const focusTarget = { lock: '#unlock', home: '#open-apps', settings: '#back', apps: '#apps-back', 'dock-editor': '#dock-back' };
+  const focusTarget = { lock: '#unlock', home: '#open-apps', settings: '#back', apps: '#apps-back', 'dock-editor': '#dock-back', notifications: '#notifications-back' };
   requestAnimationFrame(() => {
     if (device.dataset.screen === name) {
       document.querySelector(focusTarget[name]).focus({ preventScroll: true });
@@ -26,7 +26,7 @@ function showScreen(name) {
 
 function restoreScreen(name) {
   // Native validates the Bundle too; never hide every screen on invalid input.
-  const target = ['home', 'apps', 'settings', 'lock'].includes(name) ? name : 'lock';
+  const target = ['home', 'apps', 'settings', 'lock', 'notifications'].includes(name) ? name : 'lock';
   device.classList.add('restoring-screen');
   showScreen(target);
   // Commit the selected layout before re-enabling normal navigation transitions.

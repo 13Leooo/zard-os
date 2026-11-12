@@ -1,6 +1,7 @@
 package dev.zard.home
 
 import android.app.Activity
+import android.app.NotificationManager
 import android.app.AlertDialog
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
@@ -55,6 +56,28 @@ class MainActivity : Activity() {
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val policy by lazy { getSystemService(DevicePolicyManager::class.java) }
     private val admin by lazy { ComponentName(this, LockAdminReceiver::class.java) }
+
+    private var notificationsObserved = false
+    private val notificationUpdate = Runnable {
+        if (notificationsObserved && pageReady) webView.evaluateJavascript("window.refreshNotifications?.()", null)
+    }
+    private val notificationObserver: () -> Unit = {
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.removeCallbacks(notificationUpdate)
+                webView.post(notificationUpdate)
+            }
+        }
+    }
+    private fun notificationAccess(): Boolean {
+        val component = ComponentName(this, ZardNotificationListener::class.java)
+        return try {
+            if (Build.VERSION.SDK_INT >= 27) getSystemService(NotificationManager::class.java)
+                .isNotificationListenerAccessGranted(component)
+            else Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
+                .split(':').any { ComponentName.unflattenFromString(it) == component }
+        } catch (_: Exception) { false }
+    }
 
     private var volumeObserverRegistered = false
     private var lastMediaVolume: Pair<Int, Int>? = null
@@ -128,7 +151,7 @@ class MainActivity : Activity() {
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
                 val uri = request.url
-                val allowed = setOf("index.html", "style.css", "app.js", "android.css", "android.js", "dock.js")
+                val allowed = setOf("index.html", "style.css", "app.js", "android.css", "android.js", "dock.js", "notifications.js", "notifications.css")
                 if (uri.scheme == "https" && uri.host == "appassets.androidplatform.net" &&
                     uri.path?.removePrefix("/assets/ui/") in allowed && request.method == "GET") {
                     loader.shouldInterceptRequest(uri)?.let { return it }
@@ -140,6 +163,7 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 pageReady = true
                 refreshState()
+                view.evaluateJavascript("window.refreshNotifications?.()", null)
                 view.evaluateJavascript("restoreScreen(${JSONObject.quote(screenState.screen)}); setSideOpen(false)") {
                     view.visibility = View.VISIBLE
                 }
@@ -187,6 +211,28 @@ class MainActivity : Activity() {
     private val dockPreferences by lazy { getSharedPreferences("edge-dock", MODE_PRIVATE) }
 
     inner class NativeBridge {
+        @JavascriptInterface fun getNotifications(): String {
+            val allowed = notificationAccess()
+            if (!allowed) NotificationStore.disconnect()
+            val (connected, values) = NotificationStore.snapshot()
+            return JSONObject().put("access", allowed).put("connected", allowed && connected)
+                .put("items", JSONArray().apply {
+                    if (allowed && connected) values.forEach { item ->
+                        put(JSONObject().put("key", item.key).put("packageName", item.packageName)
+                            .put("appName", item.appName).put("title", item.title).put("text", item.text)
+                            .put("postTime", item.postTime).put("icon", item.icon))
+                    }
+                }).toString()
+        }
+        @JavascriptInterface fun openNotificationAccessSettings() {
+            runOnUiThread {
+                try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+                catch (_: RuntimeException) {
+                    Toast.makeText(this@MainActivity, "通知アクセス設定を開けません", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
         @JavascriptInterface fun onScreenChanged(screen: String) {
             screenState.onScreenChanged(screen)
         }
@@ -307,10 +353,18 @@ class MainActivity : Activity() {
             contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, volumeObserver)
             volumeObserverRegistered = true
         }
+        if (!notificationsObserved) {
+            NotificationStore.observe(notificationObserver)
+            notificationsObserved = true
+        }
+        notificationObserver()
         lastMediaVolume = mediaVolume()
         if (::webView.isInitialized) { webView.onResume(); refreshState() }
     }
     override fun onPause() {
+        notificationsObserved = false
+        NotificationStore.unobserve(notificationObserver)
+        webView.removeCallbacks(notificationUpdate)
         if (volumeObserverRegistered) {
             contentResolver.unregisterContentObserver(volumeObserver)
             volumeObserverRegistered = false

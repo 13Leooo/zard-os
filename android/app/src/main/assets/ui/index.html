@@ -8,6 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="android.css">
+  <link rel="stylesheet" href="notifications.css">
 </head>
 <body>
   <main id="device" data-screen="lock">
@@ -26,6 +27,7 @@
         <button id="open-settings" aria-label="設定" title="設定">⚙</button>
       </nav>
       <div class="home-clock"><time id="home-time"></time><p>今日も、あなたのペースで。</p></div>
+      <button id="notification-preview" aria-label="通知一覧を開く"><span id="notification-preview-content"></span></button>
     </section>
 
     <section id="dock-editor" class="screen" aria-labelledby="dock-title" inert>
@@ -40,6 +42,13 @@
       </div>
       <ol id="dock-selected"></ol>
       <h2>アプリを追加</h2><div id="dock-available"></div>
+    </section>
+
+    <section id="notifications" class="screen" aria-labelledby="notifications-title" inert>
+      <div class="settings-heading"><button id="notifications-back" aria-label="ホームに戻る">‹</button><h1 id="notifications-title">通知</h1></div>
+      <p id="notifications-status" role="status"></p>
+      <div id="notification-permission" hidden><p>許可すると他のアプリの通知内容を読み取れます。通知は端末内のメモリだけで扱い、保存・外部送信しません。Android設定で自分で許可してください。</p><button id="notification-access">通知アクセス設定を開く</button></div>
+      <ul id="notification-list"></ul>
     </section>
 
     <section id="apps" class="screen" aria-labelledby="apps-title" inert>
@@ -90,5 +99,6 @@
   <script src="app.js"></script>
   <script src="dock.js"></script>
   <script src="android.js"></script>
+  <script src="notifications.js"></script>
 </body>
 </html>
