@@ -58,6 +58,15 @@ try:
         page.get_by_role('button', name='Betaを削除', exact=True).tap()
         expect(page.locator('#dock-status')).to_contain_text('保存できませんでした')
         expect(page.locator('#dock-selected li')).to_have_count(2)
+        # Screen navigation must preserve the saved values and their displayed order.
+        saved_order = ['test/.App1', 'test/.App2']
+        page.locator('#dock-back').tap()
+        for entry, back in [('#open-settings', '#back'), ('#open-apps', '#apps-back')]:
+            page.locator(entry).tap()
+            page.locator(back).tap()
+            assert page.evaluate('JSON.parse(ZardAndroid.getDock())') == saved_order
+            assert page.locator('#dock-icons button').evaluate_all('(els) => els.map(el => el.ariaLabel)') == ['Beta', '<script>Gamma</script>']
+        # This reload tests only the UI contract against mock storage, not Android process death.
         page.reload()
         page.locator('#unlock').tap()
         expect(page.locator('#dock-icons button')).to_have_count(2)
@@ -74,6 +83,8 @@ try:
         # Native resume refresh removes missing activities without changing remaining order.
         page.evaluate('apps = apps.filter(a => a.component !== "test/.App1"); refreshAndroidState()')
         expect(page.locator('#dock-icons button')).to_have_count(1)
+        expect(page.locator('#dock-icons button')).to_have_attribute('aria-label', '<script>Gamma</script>')
+        assert page.evaluate('JSON.parse(ZardAndroid.getDock())') == saved_order
         # A short dock starts at the top, not the middle.
         for width, height in [(384, 824), (824, 384)]:
             page.set_viewport_size({'width': width, 'height': height})
@@ -223,6 +234,27 @@ try:
         page.locator('#open-apps').focus()
         page.keyboard.press('F2')
         expect(page.locator('#dock-editor')).to_have_class('screen active')
+        # Corrupt data is reported without silently overwriting it or breaking other screens.
+        for raw in ['{not-json', '{}', 'null', '"not-an-array"']:
+            page.evaluate('(raw) => localStorage.setItem("mock-native-dock", raw)', raw)
+            page.reload()
+            page.locator('#unlock').tap()
+            edit_dock(page)
+            expect(page.locator('#dock-status')).to_have_text('Dockを読み込めませんでした。ホームに戻って再試行してください。')
+            assert page.evaluate('ZardAndroid.getDock()') == raw
+            page.locator('#dock-back').tap()
+            for entry, back in [('#open-settings', '#back'), ('#open-apps', '#apps-back')]:
+                page.locator(entry).tap()
+                page.locator(back).tap()
+        # Stale IDs and duplicates affect presentation only; remaining order is stable.
+        raw = '["test/.App1","missing/.Removed","test/.App1","test/.App2"]'
+        page.evaluate('(raw) => localStorage.setItem("mock-native-dock", raw)', raw)
+        page.reload()
+        page.locator('#unlock').tap()
+        expect(page.locator('#dock-icons button')).to_have_count(2)
+        assert page.locator('#dock-icons button').evaluate_all('(els) => els.map(el => el.ariaLabel)') == ['Beta', '<script>Gamma</script>']
+        assert page.evaluate('ZardAndroid.getDock()') == raw
+        print('PASS navigation persistence, corrupt-data error handling and unchanged stored stale/duplicate IDs')
         assert not errors, errors
         browser.close()
         print('PASS add/remove/reorder/launch/reload/empty persistence, missing app, failed save, safe labels and icons')
