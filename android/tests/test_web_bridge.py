@@ -26,6 +26,7 @@ try:
           window.calls = [];
           window.state = {volume: 40, volumeFixed: false, battery: 67, lockEnabled: false};
           window.ZardAndroid = {
+            onScreenChanged: screen => { window.lastReportedScreen = screen; },
             getState: () => JSON.stringify(state),
             getApps: () => JSON.stringify([{label: '<img src=x onerror=alert(1)>', component: 'test/.App'}]),
             launchApp: id => calls.push(['launch', id]),
@@ -154,6 +155,34 @@ try:
                     assert box['x'] >= 0 and box['y'] >= 0 and box['x'] + box['width'] <= width and box['y'] + box['height'] <= height, (selector, box)
                 page.locator('#side-toggle').tap()
             print('PASS native-bar UI deduplication and portrait/landscape viewport', width, height)
+        # Native lifecycle tests select the target; these check actual DOM restoration
+        # after fresh HTML loads, including both screen layout and bridge reporting.
+        for width, height in [(384, 824), (824, 384)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            for screen in ['home', 'settings', 'apps', 'lock']:
+                page.reload()
+                page.evaluate('(screen) => restoreScreen(screen)', screen)
+                expect(page.locator('#' + screen)).to_have_class('screen active')
+                assert page.evaluate('lastReportedScreen') == screen
+                assert page.locator('.screen.active').count() == 1
+                assert page.locator('.screen:not(.active)').evaluate_all('(els) => els.every(el => el.inert)')
+                assert page.locator('.screen.active').evaluate('(el) => el.scrollWidth <= el.clientWidth')
+                assert page.locator('.screen.active').evaluate('(el) => el.getAnimations().length') == 0
+                # Existing Android Back script and HOME script still return to home.
+                page.evaluate("if (powerMenu.open) powerMenu.close(); else { showScreen('home'); setSideOpen(false); }")
+                expect(page.locator('#home')).to_have_class('screen active')
+                assert page.evaluate('lastReportedScreen') == 'home'
+            print('PASS restored screens, no initial transition, Back and bridge reporting', width, height)
+        page.reload()
+        expect(page.locator('#lock')).to_have_class('screen active')
+        for invalid in [None, '', 'missing', '<script>alert(1)</script>', {}]:
+            page.evaluate('(value) => restoreScreen(value)', invalid)
+            expect(page.locator('#lock')).to_have_class('screen active')
+        page.locator('#unlock').tap()
+        page.locator('#power-button').evaluate('(el) => el.click()')
+        page.evaluate("if (powerMenu.open) powerMenu.close(); else { showScreen('home'); setSideOpen(false); }")
+        assert not page.locator('#power-menu').evaluate('(el) => el.open')
+        expect(page.locator('#home')).to_have_class('screen active')
         assert not errors, errors
         browser.close()
 finally:

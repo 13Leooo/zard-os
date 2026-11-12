@@ -51,3 +51,6 @@
 #dock-available button { display: flex; align-items: center; gap: 12px; padding: 8px; text-align: left; overflow-wrap: anywhere; }
 #dock-available span { min-width: 0; }
 #dock-icons:empty { display: none; }
+
+/* Initial Activity restoration should not animate from the HTML lock screen. */
+.restoring-screen .screen { transition: none; }

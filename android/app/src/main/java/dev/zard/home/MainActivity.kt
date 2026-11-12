@@ -35,6 +35,11 @@ import java.io.ByteArrayInputStream
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
+    private companion object {
+        const val SCREEN_STATE_KEY = "zard.currentScreen"
+    }
+    private lateinit var screenState: ScreenState
+    private var pageReady = false
     private lateinit var webView: WebView
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val policy by lazy { getSystemService(DevicePolicyManager::class.java) }
@@ -61,10 +66,15 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val savedScreen = try { savedInstanceState?.getString(SCREEN_STATE_KEY) }
+            catch (_: RuntimeException) { null }
+        screenState = ScreenState(savedScreen, intent.hasCategory(Intent.CATEGORY_HOME))
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         volumeControlStream = AudioManager.STREAM_MUSIC
         webView = WebView(this)
+        // Keep the initial HTML lock screen hidden until the selected screen is ready.
+        webView.visibility = View.INVISIBLE
         webView.setBackgroundColor(android.graphics.Color.BLACK)
         val content = FrameLayout(this).apply {
             addView(webView, FrameLayout.LayoutParams(
@@ -117,8 +127,11 @@ class MainActivity : Activity() {
             }
 
             override fun onPageFinished(view: WebView, url: String) {
+                pageReady = true
                 refreshState()
-                if (intent.hasCategory(Intent.CATEGORY_HOME)) showHome()
+                view.evaluateJavascript("restoreScreen(${JSONObject.quote(screenState.screen)}); setSideOpen(false)") {
+                    view.visibility = View.VISIBLE
+                }
             }
         }
         webView.addJavascriptInterface(NativeBridge(), "ZardAndroid")
@@ -149,11 +162,24 @@ class MainActivity : Activity() {
     private fun refreshState() {
         if (::webView.isInitialized) webView.evaluateJavascript("window.refreshAndroidState?.()", null)
     }
-    private fun showHome() = webView.evaluateJavascript("showScreen('home'); setSideOpen(false)", null)
+    private fun showHome() {
+        screenState.onHomeIntent()
+        // A HOME Intent can arrive before the initial page has finished loading.
+        if (pageReady) webView.evaluateJavascript("showScreen('home'); setSideOpen(false)", null)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(SCREEN_STATE_KEY, screenState.screen)
+        super.onSaveInstanceState(outState)
+    }
 
     private val dockPreferences by lazy { getSharedPreferences("edge-dock", MODE_PRIVATE) }
 
     inner class NativeBridge {
+        @JavascriptInterface fun onScreenChanged(screen: String) {
+            screenState.onScreenChanged(screen)
+        }
+
         @JavascriptInterface fun getDock(): String = dockPreferences.getString("components", "[]") ?: "[]"
 
         @JavascriptInterface fun saveDock(value: String): Boolean = try {

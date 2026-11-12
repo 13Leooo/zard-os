@@ -8,18 +8,30 @@ let feedbackTimer;
 let swipe = null;
 
 function showScreen(name) {
+  if (!screens.some(screen => screen.id === name)) return;
   device.dataset.screen = name;
   for (const screen of screens) {
     const active = screen.id === name;
     screen.inert = !active;
     screen.classList.toggle('active', active);
   }
+  window.ZardAndroid?.onScreenChanged?.(name);
   const focusTarget = { lock: '#unlock', home: '#open-apps', settings: '#back', apps: '#apps-back', 'dock-editor': '#dock-back' };
   requestAnimationFrame(() => {
     if (device.dataset.screen === name) {
       document.querySelector(focusTarget[name]).focus({ preventScroll: true });
     }
   });
+}
+
+function restoreScreen(name) {
+  // Native validates the Bundle too; never hide every screen on invalid input.
+  const target = ['home', 'apps', 'settings', 'lock'].includes(name) ? name : 'lock';
+  device.classList.add('restoring-screen');
+  showScreen(target);
+  // Commit the selected layout before re-enabling normal navigation transitions.
+  void device.offsetHeight;
+  device.classList.remove('restoring-screen');
 }
 
 function updateClock() {
