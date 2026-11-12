@@ -171,7 +171,11 @@ try:
         page.evaluate('''apps = Array.from({length: 24}, (_,i) => ({label: `App ${i}`, component: `test/.Many${i}`}));
           ZardAndroid.saveDock(JSON.stringify(apps.map(a => a.component))); refreshAndroidState();''')
         for width, height in [(384, 824), (824, 384), (320, 568), (568, 280)]:
+            saved_before_rotation = page.evaluate('ZardAndroid.getDock()')
+            page.evaluate('window.favoriteBeforeRotation = document.querySelector("#dock-icons button")')
             page.set_viewport_size({'width': width, 'height': height})
+            assert page.evaluate('favoriteBeforeRotation === document.querySelector("#dock-icons button")')
+            assert page.evaluate('ZardAndroid.getDock()') == saved_before_rotation
             page.emulate_media(reduced_motion='reduce')
             fixed_before = [page.locator(selector).bounding_box() for selector in ['#open-apps', '#open-settings']]
             assert page.locator('#dock-icons').evaluate('(el) => el.scrollHeight > el.clientHeight')

@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Configuration
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
@@ -288,6 +289,15 @@ class MainActivity : Activity() {
                         }
                     }.show()
             }
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Keep the document and selected screen; only update geometry after rotation.
+        if (::webView.isInitialized) {
+            window.decorView.requestApplyInsets()
+            webView.requestLayout()
         }
     }
 

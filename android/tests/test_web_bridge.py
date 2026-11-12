@@ -196,6 +196,17 @@ try:
                     assert box['x'] >= 0 and box['y'] >= 0 and box['x'] + box['width'] <= width and box['y'] + box['height'] <= height, (selector, box)
                 page.locator('#side-toggle').tap()
             print('PASS native-bar UI deduplication and portrait/landscape viewport', width, height)
+        # Rotation resizes the same document, without selecting a new screen.
+        page.evaluate('window.rotationDevice = device')
+        for screen in ['home', 'apps', 'settings', 'lock']:
+            page.evaluate('(screen) => showScreen(screen)', screen)
+            for width, height in [(384, 824), (824, 384), (384, 824)]:
+                page.set_viewport_size({'width': width, 'height': height})
+                expect(page.locator('#' + screen)).to_have_class('screen active')
+                assert page.evaluate('rotationDevice === device')
+                assert page.evaluate('lastReportedScreen') == screen
+                assert page.locator('.screen.active').evaluate('(el) => el.scrollWidth <= el.clientWidth')
+            print('PASS same-document rotation preserves screen', screen)
         # Native lifecycle tests select the target; these check actual DOM restoration
         # after fresh HTML loads, including both screen layout and bridge reporting.
         for width, height in [(384, 824), (824, 384)]:
