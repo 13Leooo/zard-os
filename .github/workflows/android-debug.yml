@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # This branch packages the reviewed PHASE 1 source, not later changes.
-          ref: 6ce223189de05deb198511bdb886ec206175c142
+          ref: ba49295b913107d5af72d4a1f5b0d8e223f31239
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
