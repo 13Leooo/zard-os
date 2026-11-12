@@ -14,7 +14,7 @@ function showScreen(name) {
     screen.inert = !active;
     screen.classList.toggle('active', active);
   }
-  const focusTarget = { lock: '#unlock', home: '#open-settings', settings: '#back', apps: '#apps-back' };
+  const focusTarget = { lock: '#unlock', home: '#open-settings', settings: '#back', apps: '#apps-back', 'dock-editor': '#dock-back' };
   requestAnimationFrame(() => {
     if (device.dataset.screen === name) {
       document.querySelector(focusTarget[name]).focus({ preventScroll: true });

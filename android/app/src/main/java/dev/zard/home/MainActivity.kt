@@ -7,6 +7,10 @@ import android.content.ComponentName
 import android.content.Intent
 import android.media.AudioManager
 import android.os.BatteryManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import android.os.Bundle
 import android.os.Build
 import android.view.View
@@ -80,7 +84,7 @@ class MainActivity : Activity() {
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
                 val uri = request.url
-                val allowed = setOf("index.html", "style.css", "app.js", "android.css", "android.js")
+                val allowed = setOf("index.html", "style.css", "app.js", "android.css", "android.js", "dock.js")
                 if (uri.scheme == "https" && uri.host == "appassets.androidplatform.net" &&
                     uri.path?.removePrefix("/assets/ui/") in allowed && request.method == "GET") {
                     loader.shouldInterceptRequest(uri)?.let { return it }
@@ -124,12 +128,37 @@ class MainActivity : Activity() {
     }
     private fun showHome() = webView.evaluateJavascript("showScreen('home'); setSideOpen(false)", null)
 
+    private val dockPreferences by lazy { getSharedPreferences("edge-dock", MODE_PRIVATE) }
+
     inner class NativeBridge {
+        @JavascriptInterface fun getDock(): String = dockPreferences.getString("components", "[]") ?: "[]"
+
+        @JavascriptInterface fun saveDock(value: String): Boolean = try {
+            val input = JSONArray(value)
+            val available = launcherActivities().map {
+                ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToString()
+            }.toSet()
+            val components = (0 until input.length()).map { input.getString(it) }
+            if (components.size > available.size || components.distinct().size != components.size ||
+                components.any { it !in available }) false
+            else dockPreferences.edit().putString("components", JSONArray(components).toString()).commit()
+        } catch (_: Exception) { false }
+
         @JavascriptInterface fun getState(): String = state()
 
         @JavascriptInterface fun getApps(): String = JSONArray().apply {
             launcherActivities().forEach {
-                put(JSONObject().put("label", it.loadLabel(packageManager).toString())
+                val icon = try {
+                    val drawable = it.loadIcon(packageManager)
+                    val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+                    drawable.setBounds(0, 0, 96, 96)
+                    drawable.draw(Canvas(bitmap))
+                    val bytes = ByteArrayOutputStream()
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+                    bitmap.recycle()
+                    "data:image/png;base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
+                } catch (_: RuntimeException) { "" }
+                put(JSONObject().put("label", it.loadLabel(packageManager).toString()).put("icon", icon)
                     .put("component", ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToString()))
             }
         }.toString()

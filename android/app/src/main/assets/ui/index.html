@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>Zard OS Android v1.1</title>
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
@@ -20,8 +20,17 @@
     </section>
 
     <section id="home" class="screen" aria-label="ホーム画面" inert>
+      <nav id="edge-dock" aria-label="Edge Dock"><div id="dock-icons"></div><button id="edit-dock" aria-label="Edge Dockを編集">＋</button></nav>
       <div class="home-clock"><time id="home-time"></time><p>今日も、あなたのペースで。</p></div>
       <div class="home-apps"><button id="open-settings" class="app"><span aria-hidden="true">⚙</span>設定</button><button id="open-apps" class="app"><span aria-hidden="true">▦</span>アプリ</button></div>
+    </section>
+
+    <section id="dock-editor" class="screen" aria-labelledby="dock-title" inert>
+      <div class="settings-heading"><button id="dock-back" aria-label="ホームに戻る">‹</button><h1 id="dock-title">Edge Dock</h1></div>
+      <p>上下ボタンで順序を変更できます。</p>
+      <p id="dock-status" role="status"></p>
+      <ol id="dock-selected"></ol>
+      <h2>アプリを追加</h2><div id="dock-available"></div>
     </section>
 
     <section id="apps" class="screen" aria-labelledby="apps-title" inert>
@@ -65,6 +74,7 @@
     <button id="close-power">キャンセル</button>
   </dialog>
   <script src="app.js"></script>
+  <script src="dock.js"></script>
   <script src="android.js"></script>
 </body>
 </html>

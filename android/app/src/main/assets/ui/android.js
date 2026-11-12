@@ -27,11 +27,12 @@ function renderApps() {
     button.addEventListener('click', () => ZardAndroid.launchApp(app.component));
     list.append(button);
   }
+  return apps;
 }
 
 window.refreshAndroidState = () => {
   if (window.ZardAndroid) applyAndroidState(JSON.parse(ZardAndroid.getState()));
-  renderApps();
+  refreshDock(renderApps());
 };
 document.querySelector('#open-apps').addEventListener('click', () => {
   renderApps();
