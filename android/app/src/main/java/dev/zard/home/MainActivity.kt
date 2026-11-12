@@ -5,6 +5,10 @@ import android.app.AlertDialog
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Intent
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.media.AudioManager
 import android.os.BatteryManager
 import android.graphics.Bitmap
@@ -35,6 +39,25 @@ class MainActivity : Activity() {
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val policy by lazy { getSystemService(DevicePolicyManager::class.java) }
     private val admin by lazy { ComponentName(this, LockAdminReceiver::class.java) }
+
+    private var volumeObserverRegistered = false
+    private var lastMediaVolume: Pair<Int, Int>? = null
+    private val volumeObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            if (volumeObserverRegistered) refreshMediaVolume()
+        }
+    }
+
+    private fun mediaVolume() = audio.getStreamVolume(AudioManager.STREAM_MUSIC) to
+        audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+
+    private fun refreshMediaVolume() {
+        val current = mediaVolume()
+        if (current == lastMediaVolume) return
+        lastMediaVolume = current
+        // A volume update must not rebuild the app list or Edge Dock.
+        if (::webView.isInitialized) webView.evaluateJavascript("window.refreshAndroidVolume?.()", null)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -224,8 +247,23 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun onResume() { super.onResume(); if (::webView.isInitialized) { webView.onResume(); refreshState() } }
-    override fun onPause() { if (::webView.isInitialized) webView.onPause(); super.onPause() }
+    override fun onResume() {
+        super.onResume()
+        if (!volumeObserverRegistered) {
+            contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, volumeObserver)
+            volumeObserverRegistered = true
+        }
+        lastMediaVolume = mediaVolume()
+        if (::webView.isInitialized) { webView.onResume(); refreshState() }
+    }
+    override fun onPause() {
+        if (volumeObserverRegistered) {
+            contentResolver.unregisterContentObserver(volumeObserver)
+            volumeObserverRegistered = false
+        }
+        if (::webView.isInitialized) webView.onPause()
+        super.onPause()
+    }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); showHome(); refreshState() }
     private fun handleBack() {
         webView.evaluateJavascript("if (powerMenu.open) powerMenu.close(); else { showScreen('home'); setSideOpen(false); }", null)

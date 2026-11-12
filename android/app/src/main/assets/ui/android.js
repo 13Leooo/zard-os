@@ -30,8 +30,13 @@ function renderApps() {
   return apps;
 }
 
-window.refreshAndroidState = () => {
+window.refreshAndroidVolume = () => {
   if (window.ZardAndroid) applyAndroidState(JSON.parse(ZardAndroid.getState()));
+};
+document.querySelector('#open-settings').addEventListener('click', () => refreshAndroidVolume());
+
+window.refreshAndroidState = () => {
+  refreshAndroidVolume();
   refreshDock(renderApps());
 };
 document.querySelector('#open-apps').addEventListener('click', () => {

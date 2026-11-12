@@ -49,6 +49,25 @@ try:
         assert page.evaluate('calls.at(-1)') == ['launch', 'test/.App']
         page.locator('#apps-back').tap()
         page.locator('#open-settings').tap()
+        # Opening settings re-reads external changes, without rebuilding apps/Dock.
+        page.evaluate("window.originalAppButton = document.querySelector('#app-list button'); state.volume = 70")
+        page.locator('#back').tap()
+        page.locator('#open-settings').tap()
+        expect(page.locator('#settings-volume')).to_have_text('70%')
+        for level in [0, 100, 25]:
+            page.evaluate('(level) => { state.volume = level; refreshAndroidVolume(); }', level)
+            expect(page.locator('#settings-volume')).to_have_text(f'{level}%')
+            assert page.evaluate("originalAppButton === document.querySelector('#app-list button')")
+        page.locator('#side-toggle').tap()
+        for level, selector in [(0, '#volume-down'), (100, '#volume-up')]:
+            page.evaluate('(level) => { state.volume = level; refreshAndroidVolume(); }', level)
+            page.locator(selector).tap()
+            expect(page.locator('#settings-volume')).to_have_text(f'{level}%')
+        page.locator('#side-toggle').tap()
+        # Native onResume continues to use this full state refresh.
+        page.evaluate('state.volume = 60; refreshAndroidState()')
+        expect(page.locator('#settings-volume')).to_have_text('60%')
+        page.evaluate('state.volume = 40; refreshAndroidVolume()')
         page.locator('#grant-lock').tap()
         assert page.evaluate('calls.at(-1)') == ['permission']
         page.locator('#side-toggle').tap()
