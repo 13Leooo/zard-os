@@ -31,6 +31,7 @@ try:
         ''')
         page.goto(f'http://127.0.0.1:{server.server_port}/')
         page.locator('#unlock').tap()
+        expect(page.locator('#home #open-settings, #home #open-apps')).to_have_count(0)
         page.locator('#edit-dock').tap()
         expect(page.locator('#dock-status')).to_have_text('アプリを追加してください')
         for label in ['Alpha', 'Beta', '<script>Gamma</script>']:
@@ -56,6 +57,35 @@ try:
         # Native resume refresh removes missing activities without changing remaining order.
         page.evaluate('apps = apps.filter(a => a.component !== "test/.App1"); refreshAndroidState()')
         expect(page.locator('#dock-icons button')).to_have_count(1)
+        # A short dock starts at the top, not the middle.
+        for width, height in [(384, 824), (824, 384)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            page.emulate_media(reduced_motion='reduce')
+            dock = page.locator('#edge-dock').bounding_box()
+            icon = page.locator('#dock-icons button').first.bounding_box()
+            assert dock['y'] == 12 and abs(icon['y'] - dock['y']) < 1
+        # This Chromium lacks CDP safe-area emulation. Substitute env() values
+        # in the loaded CSS rules for layout verification only; restore afterwards.
+        page.evaluate("""() => {
+          window.safeAreaStyles = [...document.querySelector('link[href="android.css"]').sheet.cssRules]
+            .filter(rule => rule.style).map(rule => [rule, rule.style.cssText]);
+          for (const [rule, original] of safeAreaStyles) {
+            let value = original;
+            for (const [side, pixels] of Object.entries({top: 28, left: 20, right: 16, bottom: 24})) {
+              value = value.replaceAll(`env(safe-area-inset-${side})`, `${pixels}px`);
+            }
+            rule.style.cssText = value;
+          }
+        }""")
+        for width, height in [(384, 824), (824, 384)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            page.wait_for_function("document.querySelector('#edge-dock').getBoundingClientRect().top === 28")
+            dock = page.locator('#edge-dock').bounding_box()
+            icon = page.locator('#dock-icons button').first.bounding_box()
+            assert dock['x'] == 20 and dock['y'] + dock['height'] == height - 24
+            assert abs(icon['y'] - dock['y']) < 1
+        page.evaluate('safeAreaStyles.forEach(([rule, original]) => { rule.style.cssText = original; })')
+        print('PASS top alignment and nonzero safe-area insets in portrait/landscape')
         # Many apps must scroll within the dock, including in landscape.
         page.evaluate('''apps = Array.from({length: 24}, (_,i) => ({label: `App ${i}`, component: `test/.Many${i}`}));
           ZardAndroid.saveDock(JSON.stringify(apps.map(a => a.component))); refreshAndroidState();''')
@@ -76,6 +106,18 @@ try:
             page.locator('#side-toggle').tap()
             page.locator('#edit-dock').tap()
             assert page.locator('#dock-editor').evaluate('(el) => el.scrollWidth <= el.clientWidth')
+            # Temporary routes stay accessible even with a long selected list.
+            page.locator('#open-settings').tap()
+            expect(page.locator('#settings')).to_have_class('screen active')
+            page.locator('#back').tap()
+            expect(page.locator('#edit-dock')).to_be_focused()
+            page.locator('#edit-dock').tap()
+            page.locator('#open-apps').tap()
+            expect(page.locator('#apps')).to_have_class('screen active')
+            page.locator('#app-list button').last.click()
+            assert page.evaluate('calls.at(-1)') == 'test/.Many23'
+            page.locator('#apps-back').tap()
+            page.locator('#edit-dock').tap()
             page.locator('#dock-back').tap()
             print('PASS dock scroll, editor, right controls and viewport', width, height)
         page.locator('#edit-dock').tap()

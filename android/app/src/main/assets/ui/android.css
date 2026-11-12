@@ -30,8 +30,7 @@
 /* Native system-bar/cutout insets remain authoritative. Leave extra room on
    the curved left edge, with a 44px target around each small round icon. */
 #home { padding-left: 80px; }
-#home .home-apps { left: 80px; }
-#edge-dock { position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom)); width: 48px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+#edge-dock { position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom)); width: 48px; display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; }
 #dock-icons { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; }
 #edge-dock button { flex-shrink: 0; width: 44px; height: 44px; padding: 6px; border-radius: 50%; background: #21162dcc; }
 #edge-dock img { display: block; width: 32px; height: 32px; border-radius: 50%; object-fit: contain; }
@@ -49,3 +48,6 @@
 #dock-available { display: grid; gap: 8px; }
 #dock-available button { display: flex; align-items: center; gap: 12px; padding: 8px; text-align: left; overflow-wrap: anywhere; }
 #dock-available span { min-width: 0; }
+
+.dock-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.dock-links button { padding: 8px 12px; }

@@ -42,12 +42,14 @@ try:
         expect(page.locator('#battery')).to_have_text('電池 67%')
         expect(page.locator('#lock-status')).to_have_text('利用不可（未許可）')
         page.locator('#unlock').tap()
+        page.locator('#edit-dock').tap()
         page.locator('#open-apps').tap()
         expect(page.locator('#app-list button')).to_have_text('<img src=x onerror=alert(1)>')
         assert page.locator('#app-list img').count() == 0
         page.locator('#app-list button').tap()
         assert page.evaluate('calls.at(-1)') == ['launch', 'test/.App']
         page.locator('#apps-back').tap()
+        page.locator('#edit-dock').tap()
         page.locator('#open-settings').tap()
         page.locator('#grant-lock').tap()
         assert page.evaluate('calls.at(-1)') == ['permission']
@@ -117,8 +119,9 @@ try:
             expect(page.locator('#home')).to_have_class('screen active')
             expect(page.locator('#home-time')).to_be_visible()
             clock = page.locator('.home-clock').bounding_box()
-            apps = page.locator('.home-apps').bounding_box()
-            assert clock['y'] + clock['height'] <= apps['y'], (width, height, clock, apps)
+            assert clock['x'] >= 0 and clock['y'] >= 0 and clock['x'] + clock['width'] <= width and clock['y'] + clock['height'] <= height
+            expect(page.locator('#home .home-apps')).to_have_count(0)
+            expect(page.locator('#edit-dock')).to_be_focused()
             for screen in ['home', 'settings', 'apps']:
                 page.evaluate('(name) => showScreen(name)', screen)
                 expect(page.locator('#' + screen)).to_have_class('screen active')
