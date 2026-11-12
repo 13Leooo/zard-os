@@ -30,7 +30,7 @@ try:
               if(!state.access)return 'denied';
               const item=state.items.find(n=>n.key===key);
               if(!item)return 'stale';
-              if(!item.clearable)return 'not_clearable';
+              if(!item.clearable){state.items=state.items.filter(n=>n.key!==key);return 'hidden';}
               item.deleteState='pending';return 'requested';
             }
           };
@@ -63,7 +63,8 @@ try:
             expect(page.locator('#notification-list li')).to_have_count(1)
             assert '完了' not in page.locator('#notifications-action-status').inner_text()
         page.evaluate("state.items[0].clearable=false;refreshNotifications()")
-        expect(page.locator('#notification-list button')).to_be_disabled()
+        expect(page.locator('#notification-list button')).to_be_enabled()
+        expect(page.locator('#notification-list button')).to_have_attribute('aria-label', 'Zard OS内で非表示：Old')
         page.evaluate('state.access=false;refreshNotifications()')
         expect(page.locator('#notification-list li')).to_have_count(0)
         # An access revocation between render and click is rechecked by the bridge.
@@ -75,8 +76,56 @@ try:
         page.evaluate('state.access=true;state.items=[];refreshNotifications()')
         expect(page.locator('#notification-list li')).to_have_count(0)
         expect(page.locator('#notification-preview')).to_have_text('今は通知はありません')
+        expect(page.locator('#notifications-clear')).to_be_disabled()
+        page.evaluate("""() => {
+          state={access:true,connected:true,items:[
+            {key:'media',appName:'Music',text:'track',postTime:4,clearable:false},
+            {key:'ok',appName:'Normal',text:'normal',postTime:3,clearable:true},
+            {key:'fail',appName:'Failure',text:'remain',postTime:2,clearable:true}
+          ]}; calls=[];
+          ZardAndroid.dismissNotification=key=>{
+            calls.push(key);
+            const n=state.items.find(n=>n.key===key);
+            if(!n)return 'stale';
+            if(!n.clearable){state.items=state.items.filter(n=>n.key!==key);return 'hidden';}
+            if(n.deleteState==='pending')return 'unavailable';
+            n.deleteState='pending';return 'requested';
+          }; refreshNotifications();
+        }""")
+        # Non-clearable action is enabled and only hides locally in the mock.
+        page.locator('#notification-list li').first.locator('button').click()
+        expect(page.locator('#notification-list li')).to_have_count(2)
+        expect(page.locator('#notifications-action-status')).to_contain_text('Zard OS内だけ')
+        expect(page.locator('#notification-preview')).to_contain_text('normal')
+        assert page.evaluate('calls')==['media']
+        page.evaluate("state.items.push({key:'media2',appName:'Music',text:'next',postTime:5,clearable:false});calls=[];refreshNotifications()")
+        page.locator('#notifications-clear').click()
+        assert page.evaluate('calls')==['media2','ok','fail']
+        expect(page.locator('#notification-list li')).to_have_count(2)
+        expect(page.locator('#notifications-clear')).to_be_disabled()
+        # A synthetic repeated click cannot issue duplicate operations while pending.
+        page.evaluate("document.querySelector('#notifications-clear').dispatchEvent(new Event('click'))")
+        assert page.evaluate('calls')==['media2','ok','fail']
+        page.evaluate("state.items=state.items.filter(n=>n.key!=='ok');state.items[0].deleteState='failed';refreshNotifications()")
+        expect(page.locator('#notification-list li')).to_have_count(1)
+        expect(page.locator('#notification-preview')).to_contain_text('remain')
+        expect(page.locator('#notifications-status')).to_have_text('1件の通知')
+        expect(page.locator('#notifications-clear')).to_be_enabled()
+        expect(page.locator('#notifications-action-status')).to_contain_text('確認できませんでした')
+        page.evaluate("state={access:true,connected:true,items:[{key:'only-media',appName:'Music',text:'playing',postTime:9,clearable:false}]};calls=[];refreshNotifications()")
+        page.locator('#notifications-clear').click()
+        assert page.evaluate('calls')==['only-media']
+        expect(page.locator('#notifications-clear')).to_be_disabled()
+        expect(page.locator('#notification-preview')).to_have_text('今は通知はありません')
+        expect(page.locator('#notifications-status')).to_have_text('今は通知はありません')
+        # Reconnection may reset native in-memory hidden keys and restore active media.
+        page.evaluate("state.connected=false;refreshNotifications()")
+        expect(page.locator('#notifications-clear')).to_be_disabled()
+        page.evaluate("state.connected=true;state.items=[{key:'only-media',appName:'Music',text:'playing',postTime:9,clearable:false}];refreshNotifications()")
+        expect(page.locator('#notification-list li')).to_have_count(1)
+        expect(page.locator('#notification-preview')).to_contain_text('playing')
         assert not errors, errors
         browser.close()
-        print('PASS exact key and isolated delete target, pending vs removal, failure retention, non-clearable/stale/access cases, Android-event synchronization')
+        print('PASS exact-key deletion, local hiding, mixed/hidden-only bulk, failure retention, pending lockout, counts/preview, access/reconnection and Android-event UI synchronization')
 finally:
     server.shutdown();server.server_close()

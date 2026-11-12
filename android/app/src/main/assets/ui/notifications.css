@@ -19,4 +19,7 @@
 
 .notification-delete { flex: 0 0 44px; width: 44px; min-height: 44px; align-self: flex-start; border-radius: 10px; background: #ffffff12; font-size: 22px; }
 .notification-delete:disabled { opacity: .4; cursor: default; }
-#notifications-action-status { font-size: 12px; color: #c2bbce; }
+#notifications-action-status, #notifications-action-help { font-size: 12px; color: #c2bbce; }
+
+#notifications-clear { padding: 10px 14px; min-height: 44px; border-radius: 10px; background: #ffffff12; }
+#notifications-clear:disabled { opacity: .4; cursor: default; }

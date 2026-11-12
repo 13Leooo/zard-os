@@ -19,13 +19,17 @@ class ZardNotificationListener : NotificationListenerService() {
     private val checks = Handler(Looper.getMainLooper())
     private fun requestDismissal(key: String): String {
         if (!connected) return "unavailable"
+        val expected = NotificationStore.snapshot().second.firstOrNull { it.key == key } ?: return "stale"
         val active = try { activeNotifications ?: return "unavailable" } catch (_: Exception) { return "failed" }
         val target = active.firstOrNull { it.key == key } ?: run {
             // This absence is verified against Android, not inferred from a request.
             NotificationStore.removed(key)
             return "stale"
         }
-        if (!target.isClearable) return "not_clearable"
+        if (!target.isClearable) {
+            // Only hide locally after checking the current Android notification.
+            return if (NotificationStore.hide(key, expected)) "hidden" else "unavailable"
+        }
         if (!NotificationStore.requestDeletion(key)) return "unavailable"
         try { cancelNotification(key) } catch (_: Exception) {
             NotificationStore.deletionFailed(key); return "failed"

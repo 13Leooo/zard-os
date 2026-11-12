@@ -74,4 +74,52 @@ class NotificationStoreTest {
         assertEquals(listOf("b"), NotificationStore.snapshot().second.map { it.key })
     }
 
+    @Test fun hiddenNotificationsStayInMemoryAcrossUpdatesButNotRemovalAndRecreation() {
+        val media = item("media", 1).copy(clearable = false)
+        NotificationStore.replace(listOf(media, item("normal", 2)))
+        assertTrue(NotificationStore.hide("media"))
+        assertFalse(NotificationStore.hide("media"))
+        assertFalse(NotificationStore.hide("normal"))
+        assertFalse(NotificationStore.hide("missing"))
+        assertEquals(listOf("normal"), NotificationStore.snapshot().second.map { it.key })
+        NotificationStore.posted(media.copy(text = "next track", postTime = 3))
+        assertEquals(listOf("normal"), NotificationStore.snapshot().second.map { it.key })
+        NotificationStore.removed("media")
+        NotificationStore.posted(media.copy(postTime = 4))
+        assertEquals(listOf("media", "normal"), NotificationStore.snapshot().second.map { it.key })
+    }
+    @Test fun staleHideOperationCannotHideARecreatedKey() {
+        val old = item("media", 1).copy(clearable = false)
+        NotificationStore.replace(listOf(old))
+        NotificationStore.removed("media")
+        val fresh = old.copy()
+        NotificationStore.posted(fresh)
+        assertFalse(NotificationStore.hide("media", old))
+        assertEquals(1, NotificationStore.snapshot().second.size)
+        assertTrue(NotificationStore.hide("media", fresh))
+    }
+    @Test fun reconnectAndAccessRevocationResetHiddenState() {
+        val media = item("media", 1).copy(clearable = false)
+        NotificationStore.replace(listOf(media))
+        NotificationStore.hide("media")
+        NotificationStore.replace(listOf(media))
+        assertEquals(1, NotificationStore.snapshot().second.size)
+        NotificationStore.hide("media")
+        NotificationStore.disconnect()
+        assertFalse(NotificationStore.hide("media"))
+        NotificationStore.replace(listOf(media))
+        assertEquals(1, NotificationStore.snapshot().second.size)
+    }
+    @Test fun mixedManagementKeepsFailedNormalNotifications() {
+        val media = item("media", 3).copy(clearable = false)
+        NotificationStore.replace(listOf(media, item("ok", 1), item("fail", 2)))
+        assertTrue(NotificationStore.hide("media"))
+        assertTrue(NotificationStore.requestDeletion("ok"))
+        assertTrue(NotificationStore.requestDeletion("fail"))
+        NotificationStore.removed("ok")
+        NotificationStore.deletionFailed("fail")
+        assertEquals(listOf("fail"), NotificationStore.snapshot().second.map { it.key })
+        assertEquals("failed", NotificationStore.deletionState("fail"))
+    }
+
 }

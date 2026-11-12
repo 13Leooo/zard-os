@@ -3,6 +3,15 @@
 const notificationPreview = document.querySelector('#notification-preview');
 const notificationClock = document.querySelector('.home-clock');
 let notificationLayoutFrame;
+let notificationActionRunning = false;
+let visibleNotifications = [];
+const clearNotifications = document.querySelector('#notifications-clear');
+function notificationActionMessage(result) {
+  return ({requested:'通知の削除を確認しています…', hidden:'Zard OS内だけで非表示にしました。',
+    denied:'通知アクセスの許可が必要です。', stale:'この通知は既に存在しません。',
+    not_clearable:'通知の状態が変わりました。再度お試しください。',
+    unavailable:'通知に接続していません。'})[result] || '通知の削除を確認できませんでした。';
+}
 function positionNotificationPreview() {
   cancelAnimationFrame(notificationLayoutFrame);
   notificationLayoutFrame = requestAnimationFrame(() => {
@@ -48,6 +57,7 @@ window.refreshNotifications = () => {
   const permission = document.querySelector('#notification-permission');
   const actionStatus = document.querySelector('#notifications-action-status');
   actionStatus.textContent = '';
+  visibleNotifications = []; clearNotifications.disabled = true;
   list.replaceChildren(); preview.replaceChildren(); permission.hidden = true;
   let state;
   try {
@@ -65,6 +75,10 @@ window.refreshNotifications = () => {
   } else {
     const items = state.items.filter(item => item && typeof item.key === 'string')
       .sort((a, b) => (Number(b.postTime) || 0) - (Number(a.postTime) || 0));
+    visibleNotifications = items;
+    clearNotifications.disabled = notificationActionRunning || !items.length
+      || items.some(item => item.deleteState === 'pending')
+      || typeof window.ZardAndroid?.dismissNotification !== 'function';
     status.textContent = items.length ? `${items.length}件の通知` : '今は通知はありません';
     if (!items.length) preview.textContent = '今は通知はありません';
     items.forEach((item, index) => {
@@ -85,10 +99,10 @@ window.refreshNotifications = () => {
       }
       const text = document.createElement('p'); text.textContent = body; content.append(text);
       const remove = document.createElement('button');
-      remove.className = 'notification-delete'; remove.textContent = '×';
-      remove.setAttribute('aria-label', `この通知を削除：${name.textContent}`);
-      remove.title = item.clearable === true ? 'この通知を削除' : 'この通知は削除できません';
-      remove.disabled = item.clearable !== true || item.deleteState === 'pending'
+      remove.className = 'notification-delete'; remove.textContent = item.clearable === false ? '⊘' : '×';
+      remove.setAttribute('aria-label', `${item.clearable === false ? 'Zard OS内で非表示' : 'この通知を削除'}：${name.textContent}`);
+      remove.title = item.clearable === true ? 'この通知を削除' : 'Zard OS内だけで非表示（Android通知は残ります）';
+      remove.disabled = notificationActionRunning || item.deleteState === 'pending'
         || typeof window.ZardAndroid?.dismissNotification !== 'function';
       if (item.deleteState === 'pending') {
         remove.textContent = '…'; remove.setAttribute('aria-busy', 'true');
@@ -96,18 +110,39 @@ window.refreshNotifications = () => {
       } else if (item.deleteState === 'failed') actionStatus.textContent = '通知の削除を確認できませんでした。';
       remove.addEventListener('click', event => {
         event.stopPropagation();
+        if (remove.disabled || notificationActionRunning) return;
         let result;
         try { result = ZardAndroid.dismissNotification(item.key); } catch { result = 'failed'; }
         refreshNotifications();
-        actionStatus.textContent = ({requested:'通知の削除を確認しています…', denied:'通知アクセスの許可が必要です。',
-          stale:'この通知は既に存在しません。', not_clearable:'この通知は削除できません。',
-          unavailable:'通知に接続していません。'})[result] || '通知の削除を確認できませんでした。';
+        actionStatus.textContent = notificationActionMessage(result);
       });
       row.append(notificationIcon(item), content, remove); list.append(row);
     });
   }
   positionNotificationPreview();
 };
+clearNotifications.addEventListener('click', () => {
+  if (clearNotifications.disabled || notificationActionRunning) return;
+  const targets = visibleNotifications.map(item => item.key);
+  notificationActionRunning = true;
+  clearNotifications.disabled = true;
+  const results = [];
+  try {
+    for (const key of targets) {
+      try { results.push(ZardAndroid.dismissNotification(key)); }
+      catch { results.push('failed'); }
+    }
+  } finally {
+    notificationActionRunning = false;
+    refreshNotifications();
+  }
+  const failed = results.find(result => !['requested', 'hidden', 'stale'].includes(result));
+  document.querySelector('#notifications-action-status').textContent = failed
+    ? notificationActionMessage(failed)
+    : results.includes('requested')
+      ? '通知の削除を確認しています…' + (results.includes('hidden') ? ' 削除不可の通知はZard OS内だけで非表示にしました。' : '')
+      : results.includes('hidden') ? 'Zard OS内だけで非表示にしました。' : '対象の通知は既に存在しません。';
+});
 notificationPreview.addEventListener('click', () => { refreshNotifications(); showScreen('notifications'); });
 document.querySelector('#notifications-back').addEventListener('click', () => showScreen('home'));
 document.querySelector('#notification-access').addEventListener('click', () => {
