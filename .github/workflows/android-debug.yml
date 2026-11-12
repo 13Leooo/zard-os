@@ -16,9 +16,6 @@ jobs:
       ZARD_SIGNER_SHA256: ${{ vars.ZARD_SIGNER_SHA256 }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          # This branch packages the reviewed PHASE 1 source, not later changes.
-          ref: ba49295b913107d5af72d4a1f5b0d8e223f31239
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
