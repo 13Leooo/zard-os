@@ -6,6 +6,71 @@ let notificationLayoutFrame;
 let notificationActionRunning = false;
 let visibleNotifications = [];
 const clearNotifications = document.querySelector('#notifications-clear');
+const emptyNotificationComments = [
+  '今日も、あなたのペースで。',
+  '新しい一日、新しい可能性。',
+  '小さな一歩が、未来を変える。',
+  '自分だけの世界を楽しもう。',
+  '今日も素敵な一日を。',
+  '可能性は、無限大。',
+  'さあ、次の冒険へ。',
+  '未来は、ここから始まる。'
+];
+const emptyComment = document.createElement('span');
+emptyComment.className = 'notification-empty-comment';
+const commentMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let emptyCommentEnabled = false;
+let emptyCommentIndex = -1;
+let commentAnimation = null;
+let commentPageHidden = false;
+function chooseEmptyComment() {
+  let next = Math.floor(Math.random() * (emptyNotificationComments.length - (emptyCommentIndex < 0 ? 0 : 1)));
+  if (emptyCommentIndex >= 0 && next >= emptyCommentIndex) next++;
+  emptyCommentIndex = next;
+  emptyComment.textContent = emptyNotificationComments[next];
+}
+function stopEmptyComment() {
+  const animation = commentAnimation;
+  commentAnimation = null;
+  animation?.cancel();
+}
+function updateEmptyCommentMotion() {
+  const visible = emptyCommentEnabled && !document.hidden && !commentPageHidden
+    && document.querySelector('#device').dataset.screen === 'home';
+  if (!visible || commentMotion.matches) { stopEmptyComment(); return; }
+  if (commentAnimation) return;
+  const width = emptyComment.parentElement.clientWidth;
+  const animation = emptyComment.animate([
+    {transform: `translateX(${width}px)`},
+    {transform: `translateX(${-emptyComment.scrollWidth}px)`}
+  ], {duration: 8000, easing: 'linear'});
+  commentAnimation = animation;
+  animation.finished.then(() => {
+    if (commentAnimation !== animation) return;
+    commentAnimation = null;
+    chooseEmptyComment();
+    updateEmptyCommentMotion();
+  }).catch(() => {}); // Cancellation is expected on notification arrival or screen hiding.
+}
+function setEmptyComment(enabled) {
+  const content = document.querySelector('#notification-preview-content');
+  content.classList.toggle('notification-empty', enabled);
+  if (enabled) {
+    if (!emptyCommentEnabled) chooseEmptyComment();
+    content.replaceChildren(emptyComment);
+  } else stopEmptyComment();
+  emptyCommentEnabled = enabled;
+  updateEmptyCommentMotion();
+}
+new MutationObserver(updateEmptyCommentMotion).observe(document.querySelector('#device'), {
+  attributes: true, attributeFilter: ['data-screen']
+});
+new ResizeObserver(() => { stopEmptyComment(); updateEmptyCommentMotion(); })
+  .observe(document.querySelector('#notification-preview-content'));
+document.addEventListener('visibilitychange', updateEmptyCommentMotion);
+commentMotion.addEventListener('change', updateEmptyCommentMotion);
+window.addEventListener('pagehide', () => { commentPageHidden = true; updateEmptyCommentMotion(); });
+window.addEventListener('pageshow', () => { commentPageHidden = false; updateEmptyCommentMotion(); });
 function notificationActionMessage(result) {
   return ({requested:'通知の削除を確認しています…', hidden:'Zard OS内だけで非表示にしました。',
     denied:'通知アクセスの許可が必要です。', stale:'この通知は既に存在しません。',
@@ -65,7 +130,7 @@ window.refreshNotifications = () => {
     if (!state || !Array.isArray(state.items)) throw new Error('unavailable');
   } catch {
     preview.textContent = status.textContent = '通知を取得できません';
-    positionNotificationPreview(); return;
+    setEmptyComment(false); positionNotificationPreview(); return;
   }
   if (!state.access) {
     preview.textContent = status.textContent = '通知アクセスが未許可です';
@@ -80,7 +145,7 @@ window.refreshNotifications = () => {
       || items.some(item => item.deleteState === 'pending')
       || typeof window.ZardAndroid?.dismissNotification !== 'function';
     status.textContent = items.length ? `${items.length}件の通知` : '今は通知はありません';
-    if (!items.length) preview.textContent = '今は通知はありません';
+    if (!items.length) preview.replaceChildren();
     items.forEach((item, index) => {
       const title = notificationText(item.title);
       const body = notificationText(item.text, title || '通知内容を表示できません');
@@ -119,6 +184,7 @@ window.refreshNotifications = () => {
       row.append(notificationIcon(item), content, remove); list.append(row);
     });
   }
+  setEmptyComment(Boolean(state.access && state.connected && visibleNotifications.length === 0));
   positionNotificationPreview();
 };
 clearNotifications.addEventListener('click', () => {

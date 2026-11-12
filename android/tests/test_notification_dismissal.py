@@ -75,7 +75,7 @@ try:
         # Independent Android removal synchronizes to the empty state.
         page.evaluate('state.access=true;state.items=[];refreshNotifications()')
         expect(page.locator('#notification-list li')).to_have_count(0)
-        expect(page.locator('#notification-preview')).to_have_text('今は通知はありません')
+        expect(page.locator('#notification-preview .notification-empty-comment')).to_have_count(1)
         expect(page.locator('#notifications-clear')).to_be_disabled()
         page.evaluate("""() => {
           state={access:true,connected:true,items:[
@@ -116,7 +116,7 @@ try:
         page.locator('#notifications-clear').click()
         assert page.evaluate('calls')==['only-media']
         expect(page.locator('#notifications-clear')).to_be_disabled()
-        expect(page.locator('#notification-preview')).to_have_text('今は通知はありません')
+        expect(page.locator('#notification-preview .notification-empty-comment')).to_have_count(1)
         expect(page.locator('#notifications-status')).to_have_text('今は通知はありません')
         # Reconnection may reset native in-memory hidden keys and restore active media.
         page.evaluate("state.connected=false;refreshNotifications()")

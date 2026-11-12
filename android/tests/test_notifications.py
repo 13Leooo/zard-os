@@ -124,7 +124,7 @@ try:
             page.evaluate("showScreen('home'); setSideOpen(false)")
             expect(page.locator('#home')).to_have_class('screen active')
         page.evaluate('notificationState.items=[]; refreshNotifications()')
-        expect(page.locator('#notification-preview')).to_have_text('今は通知はありません')
+        expect(page.locator('#notification-preview .notification-empty-comment')).to_have_count(1)
         page.evaluate('notificationState.access=false; refreshNotifications()')
         expect(page.locator('#notification-preview')).to_contain_text('未許可')
         expect(page.locator('#notification-list li')).to_have_count(0)
