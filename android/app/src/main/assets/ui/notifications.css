@@ -1,4 +1,4 @@
-/* Notification-only styles. The v1.2 clock and its existing message stay untouched. */
+/* Notification-only styles. The clock typography and placement stay untouched. */
 #notification-preview {
   position: absolute; min-height: 44px; padding: 8px 64px 8px 0;
   background: transparent; border-top: 1px solid #bc6aff50;

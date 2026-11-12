@@ -15,8 +15,9 @@ for name in ['style.css', 'android.css']:
 old_js = subprocess.check_output(['git', 'show', f'{base}:android/app/src/main/assets/ui/app.js'], cwd=root.parent, text=True)
 new_js = (root / 'app/src/main/assets/ui/app.js').read_text()
 assert old_js[old_js.index('function updateClock()'):old_js.index('const lock =')] == new_js[new_js.index('function updateClock()'):new_js.index('const lock =')]
-clock_html = '<div class="home-clock"><time id="home-time"></time><p>今日も、あなたのペースで。</p></div>'
+clock_html = '<div class="home-clock"><time id="home-time"></time></div>'
 assert clock_html in (root / 'app/src/main/assets/ui/index.html').read_text()
+assert '今日も、あなたのペースで。' not in (root / 'app/src/main/assets/ui/index.html').read_text()
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, *args): pass
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root / 'app/src/main/assets/ui')))
@@ -72,6 +73,20 @@ try:
             }''')
         for width,height in [(384,824),(824,384),(320,568),(568,280)]:
             page.set_viewport_size({'width':width,'height':height})
+            # Compare the time glyph against the former caption-bearing layout.
+            page.evaluate("""() => {
+              const caption=document.createElement('p'); caption.textContent='今日も、あなたのペースで。';
+              document.querySelector('.home-clock').append(caption);
+            }""")
+            time_before = page.locator('#home-time').evaluate("""el => {
+              const b=el.getBoundingClientRect(), s=getComputedStyle(el);
+              return [b.x,b.y,b.width,b.height,s.fontSize,s.fontFamily,s.fontWeight,s.color];
+            }""")
+            page.locator('.home-clock p').evaluate('(el) => el.remove()')
+            assert page.locator('#home-time').evaluate("""el => {
+              const b=el.getBoundingClientRect(), s=getComputedStyle(el);
+              return [b.x,b.y,b.width,b.height,s.fontSize,s.fontFamily,s.fontWeight,s.color];
+            }""") == time_before
             before = clock_geometry()
             page.evaluate("notificationState.items[1].text='長い通知文'.repeat(100); refreshNotifications()")
             expect(page.locator('#notification-preview')).to_be_visible()
@@ -81,6 +96,10 @@ try:
               return Math.abs(a.width-b.width)<1 && Math.abs(b.top-a.bottom-8)<1;
             }''')
             assert clock_geometry() == before
+            assert page.locator('.notification-short').evaluate("""el => {
+              const s=getComputedStyle(el);
+              return s.whiteSpace==='nowrap' && s.textOverflow==='ellipsis' && el.scrollWidth > el.clientWidth;
+            }""")
             preview = page.locator('#notification-preview').bounding_box()
             dock = page.locator('#edge-dock').bounding_box()
             assert preview['x'] >= dock['x'] + dock['width']
