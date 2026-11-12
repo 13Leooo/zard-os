@@ -20,16 +20,16 @@
     </section>
 
     <section id="home" class="screen" aria-label="ホーム画面" inert>
-      <nav id="edge-dock" aria-label="Edge Dock"><div id="dock-icons"></div><button id="edit-dock" aria-label="Edge Dockを編集">＋</button></nav>
+      <nav id="edge-dock" aria-label="Edge Dock">
+        <button id="open-apps" aria-label="全アプリ一覧（長押しでDock編集）" title="全アプリ一覧（長押しでDock編集）">▦</button>
+        <div id="dock-icons"></div>
+        <button id="open-settings" aria-label="設定" title="設定">⚙</button>
+      </nav>
       <div class="home-clock"><time id="home-time"></time><p>今日も、あなたのペースで。</p></div>
     </section>
 
     <section id="dock-editor" class="screen" aria-labelledby="dock-title" inert>
       <div class="settings-heading"><button id="dock-back" aria-label="ホームに戻る">‹</button><h1 id="dock-title">Edge Dock</h1></div>
-      <nav class="dock-links" aria-label="既存画面へのショートカット">
-        <button id="open-settings">設定を開く</button>
-        <button id="open-apps">全アプリ一覧を開く</button>
-      </nav>
       <p>上下ボタンで順序を変更できます。</p>
       <p id="dock-status" role="status"></p>
       <ol id="dock-selected"></ol>

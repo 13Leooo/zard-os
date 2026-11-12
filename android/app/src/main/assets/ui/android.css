@@ -35,7 +35,8 @@
 #edge-dock button { flex-shrink: 0; width: 44px; height: 44px; padding: 6px; border-radius: 50%; background: #21162dcc; }
 #edge-dock img { display: block; width: 32px; height: 32px; border-radius: 50%; object-fit: contain; }
 #edge-dock img[hidden], #edge-dock span[hidden] { display: none; }
-#edit-dock { align-self: center; font-size: 22px; }
+#edge-dock > button { font-size: 22px; }
+#edge-dock { user-select: none; -webkit-user-select: none; }
 #dock-editor { padding: 12px max(60px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: #10091980; }
 #dock-editor h2 { font-size: 18px; }
 #dock-editor p { font-size: 12px; }
@@ -48,6 +49,4 @@
 #dock-available { display: grid; gap: 8px; }
 #dock-available button { display: flex; align-items: center; gap: 12px; padding: 8px; text-align: left; overflow-wrap: anywhere; }
 #dock-available span { min-width: 0; }
-
-.dock-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.dock-links button { padding: 8px 12px; }
+#dock-icons:empty { display: none; }

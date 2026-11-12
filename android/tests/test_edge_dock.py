@@ -5,6 +5,16 @@ from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright, expect
 
+def edit_dock(page, selector='#open-apps'):
+    button = page.locator(selector)
+    button.scroll_into_view_if_needed()
+    box = button.bounding_box()
+    page.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+    page.mouse.down()
+    page.wait_for_timeout(600)
+    page.mouse.up()
+    expect(page.locator('#dock-editor')).to_have_class('screen active')
+
 root = Path(__file__).resolve().parents[1]
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, *args): pass
@@ -31,8 +41,9 @@ try:
         ''')
         page.goto(f'http://127.0.0.1:{server.server_port}/')
         page.locator('#unlock').tap()
-        expect(page.locator('#home #open-settings, #home #open-apps')).to_have_count(0)
-        page.locator('#edit-dock').tap()
+        expect(page.locator('#home #open-settings, #home #open-apps')).to_have_count(2)
+        expect(page.locator('#edit-dock')).to_have_count(0)
+        edit_dock(page)
         expect(page.locator('#dock-status')).to_have_text('アプリを追加してください')
         for label in ['Alpha', 'Beta', '<script>Gamma</script>']:
             page.get_by_role('button', name=label + 'を追加', exact=True).tap()
@@ -53,6 +64,12 @@ try:
         assert page.locator('#dock-icons button').evaluate_all('(els) => els.map(e => e.ariaLabel)') == ['Beta', '<script>Gamma</script>']
         page.locator('#dock-icons button').first.tap()
         assert page.evaluate('calls') == ['test/.App1']
+        edit_dock(page, '#dock-icons button:first-child')
+        assert page.evaluate('calls') == ['test/.App1']
+        expect(page.locator('#dock-selected li')).to_have_count(2)
+        page.locator('#dock-back').tap()
+        page.locator('#dock-icons button').first.tap()
+        assert page.evaluate('calls') == ['test/.App1', 'test/.App1']
         assert page.locator('#dock-icons img').first.evaluate('(img) => img.complete && img.naturalWidth > 0')
         # Native resume refresh removes missing activities without changing remaining order.
         page.evaluate('apps = apps.filter(a => a.component !== "test/.App1"); refreshAndroidState()')
@@ -63,7 +80,9 @@ try:
             page.emulate_media(reduced_motion='reduce')
             dock = page.locator('#edge-dock').bounding_box()
             icon = page.locator('#dock-icons button').first.bounding_box()
-            assert dock['y'] == 12 and abs(icon['y'] - dock['y']) < 1
+            assert dock['y'] == 12 and abs(icon['y'] - dock['y'] - 50) < 1
+            settings = page.locator('#open-settings').bounding_box()
+            assert abs(settings['y'] - icon['y'] - icon['height'] - 6) < 1
         # This Chromium lacks CDP safe-area emulation. Substitute env() values
         # in the loaded CSS rules for layout verification only; restore afterwards.
         page.evaluate("""() => {
@@ -83,7 +102,7 @@ try:
             dock = page.locator('#edge-dock').bounding_box()
             icon = page.locator('#dock-icons button').first.bounding_box()
             assert dock['x'] == 20 and dock['y'] + dock['height'] == height - 24
-            assert abs(icon['y'] - dock['y']) < 1
+            assert abs(icon['y'] - dock['y'] - 50) < 1
         page.evaluate('safeAreaStyles.forEach(([rule, original]) => { rule.style.cssText = original; })')
         print('PASS top alignment and nonzero safe-area insets in portrait/landscape')
         # Many apps must scroll within the dock, including in landscape.
@@ -92,41 +111,67 @@ try:
         for width, height in [(384, 824), (824, 384), (320, 568), (568, 280)]:
             page.set_viewport_size({'width': width, 'height': height})
             page.emulate_media(reduced_motion='reduce')
+            fixed_before = [page.locator(selector).bounding_box() for selector in ['#open-apps', '#open-settings']]
+            assert page.locator('#dock-icons').evaluate('(el) => el.scrollHeight > el.clientHeight')
             page.locator('#dock-icons button').last.scroll_into_view_if_needed()
+            assert fixed_before == [page.locator(selector).bounding_box() for selector in ['#open-apps', '#open-settings']]
             page.locator('#dock-icons button').last.tap()
             assert page.evaluate('calls.at(-1)') == 'test/.Many23'
             dock = page.locator('#edge-dock').bounding_box()
             clock = page.locator('.home-clock').bounding_box()
             assert dock['x'] >= 10 and dock['y'] >= 0 and dock['y'] + dock['height'] <= height
             assert dock['x'] + dock['width'] <= clock['x']
-            expect(page.locator('#edit-dock')).to_be_in_viewport()
+            expect(page.locator('#open-apps')).to_be_in_viewport()
+            expect(page.locator('#open-settings')).to_be_in_viewport()
             page.locator('#side-toggle').tap()
             right = page.locator('#side-controls').bounding_box()
             assert dock['x'] + dock['width'] < right['x']
             page.locator('#side-toggle').tap()
-            page.locator('#edit-dock').tap()
+            edit_dock(page)
             assert page.locator('#dock-editor').evaluate('(el) => el.scrollWidth <= el.clientWidth')
-            # Temporary routes stay accessible even with a long selected list.
+            # Fixed routes stay accessible even with a long selected list.
+            page.locator('#dock-back').tap()
             page.locator('#open-settings').tap()
             expect(page.locator('#settings')).to_have_class('screen active')
             page.locator('#back').tap()
-            expect(page.locator('#edit-dock')).to_be_focused()
-            page.locator('#edit-dock').tap()
+            expect(page.locator('#open-apps')).to_be_focused()
             page.locator('#open-apps').tap()
             expect(page.locator('#apps')).to_have_class('screen active')
             page.locator('#app-list button').last.click()
             assert page.evaluate('calls.at(-1)') == 'test/.Many23'
             page.locator('#apps-back').tap()
-            page.locator('#edit-dock').tap()
+            edit_dock(page)
             page.locator('#dock-back').tap()
             print('PASS dock scroll, editor, right controls and viewport', width, height)
-        page.locator('#edit-dock').tap()
+        edit_dock(page)
         for i in range(24):
             page.get_by_role('button', name=f'App {i}を削除', exact=True).click()
         page.reload()
         page.locator('#unlock').tap()
         expect(page.locator('#dock-icons button')).to_have_count(0)
         assert page.evaluate('JSON.parse(ZardAndroid.getDock())') == []
+        # Empty dock: settings sits directly after the all-apps button, still editable.
+        all_apps = page.locator('#open-apps').bounding_box()
+        settings = page.locator('#open-settings').bounding_box()
+        assert abs(settings['y'] - all_apps['y'] - all_apps['height'] - 6) < 1
+        # Real touch events also recognize the long press without opening all apps.
+        session = page.context.new_cdp_session(page)
+        box = page.locator('#open-apps').bounding_box()
+        session.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': box['x'] + 22, 'y': box['y'] + 22}]})
+        page.wait_for_timeout(650)
+        session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        expect(page.locator('#dock-editor')).to_have_class('screen active')
+        expect(page.locator('#dock-selected li')).to_have_count(0)
+        page.locator('#dock-back').tap()
+        # Cancelled pointer/scroll gestures must not become long presses.
+        page.locator('#open-apps').dispatch_event('pointerdown', {'isPrimary': True, 'button': 0, 'clientX': 30, 'clientY': 30})
+        page.locator('#open-apps').dispatch_event('pointercancel')
+        page.wait_for_timeout(600)
+        page.locator('#open-apps').dispatch_event('pointerup')
+        expect(page.locator('#home')).to_have_class('screen active')
+        page.locator('#open-apps').focus()
+        page.keyboard.press('F2')
+        expect(page.locator('#dock-editor')).to_have_class('screen active')
         assert not errors, errors
         browser.close()
         print('PASS add/remove/reorder/launch/reload/empty persistence, missing app, failed save, safe labels and icons')

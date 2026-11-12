@@ -50,6 +50,7 @@ function renderDock() {
     const launch = dockButton('', () => ZardAndroid.launchApp(component));
     launch.setAttribute('aria-label', app.label);
     launch.title = app.label;
+    enableDockEditing(launch);
     launch.append(dockIcon(app));
     // Accessible visible fallback if a native icon could not be loaded.
     const fallback = document.createElement('span');
@@ -101,7 +102,50 @@ function refreshDock(apps) {
   }
 }
 
-document.querySelector('#edit-dock').addEventListener('click', () => {
+function openDockEditor() {
   refreshDock(); showScreen('dock-editor');
-});
+}
+
+function enableDockEditing(button) {
+  let timer;
+  let start;
+  let held = false;
+  let suppressClick = false;
+  const cancel = () => { clearTimeout(timer); start = null; held = false; };
+  button.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    cancel();
+    suppressClick = false;
+    start = { x: event.clientX, y: event.clientY };
+    timer = setTimeout(() => { held = true; }, 550);
+  });
+  button.addEventListener('pointermove', event => {
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) cancel();
+  });
+  button.addEventListener('pointerleave', cancel);
+  button.addEventListener('pointercancel', cancel);
+  button.addEventListener('pointerup', () => {
+    const edit = held;
+    cancel();
+    if (edit) {
+      suppressClick = true;
+      // Finish the gesture before making its target inert. Never launch on release.
+      requestAnimationFrame(openDockEditor);
+    }
+  });
+  button.addEventListener('click', event => {
+    if (suppressClick) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      suppressClick = false;
+    }
+  }, true);
+  button.addEventListener('contextmenu', event => event.preventDefault());
+  button.addEventListener('keydown', event => {
+    if (event.key === 'F2' || (event.shiftKey && event.key === 'F10')) {
+      event.preventDefault(); openDockEditor();
+    }
+  });
+}
+
+enableDockEditing(document.querySelector('#open-apps'));
 document.querySelector('#dock-back').addEventListener('click', () => showScreen('home'));
