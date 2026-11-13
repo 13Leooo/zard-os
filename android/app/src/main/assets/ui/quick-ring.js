@@ -14,8 +14,18 @@
     ['画面回転', '<rect x="8" y="6" width="9" height="13" rx="2"/><path d="M4 10a8 8 0 0 1 9-7"/><path d="M10 1l3 2-2 3"/><path d="M20 14a8 8 0 0 1-9 7"/><path d="M14 23l-3-2 2-3"/>'],
     ['明るさ', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>'],
     ['ライト', '<path d="M8 3h8l-1 7-3 3-3-3-1-7Z"/><path d="M10 13v8h4v-8"/><path d="M9 7h6"/>'],
-    ['機内モード', '<path d="M22 2L13 10l-7-2-3 3 8 4 4 8 3-3-2-7 8-9-2-2Z"/>']
+    ['機内モード', '<path d="M22 16v-2l-8-5V3.5a2 2 0 0 0-4 0V9l-8 5v2l8-2.5V19l-2 1.5V22l4-1 4 1v-1.5L14 19v-5.5L22 16Z"/>']
   ];
+  // Brightness is per Zard OS window; no WRITE_SETTINGS permission needed.
+  const brightnessPopup = document.createElement('div');
+  brightnessPopup.id = 'quick-brightness-popup';
+  brightnessPopup.hidden = true;
+  brightnessPopup.innerHTML = '<div class="quick-brightness-card"><div class="quick-brightness-title">☀ 画面の明るさ</div><input id="quick-brightness-slider" type="range" min="5" max="100" value="50" aria-label="画面の明るさ"><button type="button" id="quick-brightness-close">閉じる</button></div>';
+  document.querySelector('#device').append(brightnessPopup);
+  const slider = brightnessPopup.querySelector('#quick-brightness-slider');
+  slider.addEventListener('input', () => window.ZardAndroid?.setQuickBrightness?.(Number(slider.value)));
+  brightnessPopup.querySelector('#quick-brightness-close').addEventListener('click', () => { brightnessPopup.hidden = true; });
+  brightnessPopup.addEventListener('click', e => { if (e.target === brightnessPopup) brightnessPopup.hidden = true; });
   for (const [index, [label, paths]] of items.entries()) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -36,7 +46,12 @@
     button.append(svg);
     button.addEventListener('click', () => {
       document.querySelector('#quick-ring-label').textContent = label;
-      if (window.ZardAndroid?.openQuickSetting) {
+      if (label === '明るさ') {
+        ring.hidden = true;
+        const current = Number(window.ZardAndroid?.getQuickBrightness?.() ?? 50);
+        slider.value = String(Math.max(5, Math.min(100, current)));
+        brightnessPopup.hidden = false;
+      } else if (window.ZardAndroid?.openQuickSetting) {
         window.ZardAndroid.openQuickSetting(label);
       } else {
         document.querySelector('#quick-ring-label').textContent = label + '：Android端末で利用可能';
