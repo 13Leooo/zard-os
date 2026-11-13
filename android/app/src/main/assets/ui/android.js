@@ -27,7 +27,26 @@ function filterApps() {
   const list = document.querySelector('#app-list');
   const query = document.querySelector('#apps-search').value.trim().toLocaleLowerCase();
   list.replaceChildren();
-  const matches = installedApps.filter(app => app.label.toLocaleLowerCase().includes(query));
+  // Lightweight search aliases; app display names and launch targets stay unchanged.
+  const aliases = {
+    'amazon ショッピング': ['アマゾン', 'あまぞん'],
+    'amazon shopping': ['アマゾン', 'あまぞん'],
+    'instagram': ['インスタ', 'いんすた', 'インスタグラム'],
+    'facebook': ['フェイスブック'],
+    'youtube': ['ユーチューブ', 'ようつべ'],
+    'google chrome': ['クローム'],
+    'chrome': ['クローム'],
+    'gmail': ['ジーメール'],
+    'apple music': ['アップルミュージック'],
+    'chatgpt': ['チャットジーピーティー', 'チャットgpt'],
+    'google maps': ['グーグルマップ', 'マップ'],
+  };
+  const matches = installedApps.filter(app => {
+    const name = app.label.normalize('NFKC').toLocaleLowerCase();
+    const search = query.normalize('NFKC');
+    if (name.includes(search)) return true;
+    return (aliases[name] || []).some(alias => alias.includes(search));
+  });
   document.querySelector('#apps-status').textContent = query
     ? (matches.length ? `${matches.length}件の検索結果` : '一致するアプリがありません')
     : (installedApps.length ? `${installedApps.length}個の起動可能なアプリ` : '起動可能なアプリがありません');
