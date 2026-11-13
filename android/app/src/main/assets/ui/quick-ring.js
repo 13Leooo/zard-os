@@ -14,14 +14,14 @@
     ['画面回転', '<rect x="8" y="6" width="9" height="13" rx="2"/><path d="M4 10a8 8 0 0 1 9-7"/><path d="M10 1l3 2-2 3"/><path d="M20 14a8 8 0 0 1-9 7"/><path d="M14 23l-3-2 2-3"/>'],
     ['明るさ', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>'],
     ['ライト', '<path d="M8 3h8l-1 7-3 3-3-3-1-7Z"/><path d="M10 13v8h4v-8"/><path d="M9 7h6"/>'],
-    ['機内モード', '<path d="M21 3L10 14"/><path d="M21 3l-5 18-5-7-7-5 17-6Z"/>']
+    ['機内モード', '<path d="M22 2L13 10l-7-2-3 3 8 4 4 8 3-3-2-7 8-9-2-2Z"/>']
   ];
   for (const [index, [label, paths]] of items.entries()) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'quick-ring-item';
     button.style.setProperty('--angle', (index * 360 / items.length) + 'deg');
-    button.setAttribute('aria-label', label + '（準備中）');
+    button.setAttribute('aria-label', label);
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('width', '28');
@@ -34,7 +34,14 @@
     svg.setAttribute('aria-hidden', 'true');
     svg.innerHTML = paths;
     button.append(svg);
-    button.addEventListener('click', () => { document.querySelector('#quick-ring-label').textContent = label + '：準備中'; });
+    button.addEventListener('click', () => {
+      document.querySelector('#quick-ring-label').textContent = label;
+      if (window.ZardAndroid?.openQuickSetting) {
+        window.ZardAndroid.openQuickSetting(label);
+      } else {
+        document.querySelector('#quick-ring-label').textContent = label + '：Android端末で利用可能';
+      }
+    });
     wheel.append(button);
   }
   // Android WebView can start text selection even after CSS user-select:none.
