@@ -65,15 +65,15 @@
       <div class="settings-heading"><button id="back" aria-label="ホームに戻る">‹</button><h1 id="settings-title">設定</h1></div>
       <p class="section-label">基本設定</p>
       <dl class="settings-list">
-        <div><dt>ディスプレイ</dt><dd>表示のみ · ダーク固定<br>テーマ切替・明るさ調整は未実装</dd></div>
+        <div><dt>ディスプレイ</dt><dd>ダークテーマ固定<br>明るさはホーム画面のQuick Ringから調整（Zard OS画面内のみ）</dd></div>
         <div><dt>アニメーション</dt><dd>表示のみ · Zard Flow Premium Purpleを使用中<br>OSの「動きを減らす」設定に対応<br>Zard OS内のON/OFF切替は未実装</dd></div>
-        <div><dt>サウンド</dt><dd>表示のみ · メディア音量 <span id="settings-volume">--%</span><br>変更は右側の仮想音量ボタンから</dd></div>
-        <div><dt>Wi-Fi</dt><dd>未実装<br>接続状態の取得・ON/OFF切替はできません</dd></div>
-        <div><dt>Bluetooth</dt><dd>未実装<br>接続状態の取得・ON/OFF切替はできません</dd></div>
+        <div><dt>サウンド</dt><dd>メディア音量 <span id="settings-volume">--%</span><br>変更は右側の仮想音量ボタンから</dd></div>
+        <div><dt>Wi-Fi</dt><dd>ホーム画面のQuick RingからAndroidのWi-Fi操作パネルを開けます<br>Zard OSからの直接切替には非対応</dd></div>
+        <div><dt>Bluetooth</dt><dd>ホーム画面のQuick RingからAndroidのBluetooth設定を開けます<br>Zard OSからの直接切替には非対応</dd></div>
         <div><dt>端末ロック</dt><dd>動作中（許可時）· Androidの端末ロック<br><span id="lock-status">利用不可（未許可）</span><br><button id="grant-lock">権限設定</button><br>模擬ロック画面への移動とは異なります</dd></div>
-        <div><dt>システム情報</dt><dd>Zard OS v1.2（開発中）<br>Androidアプリ <span id="app-version">取得できません</span><br>Androidホーム</dd></div>
+        <div><dt>システム情報</dt><dd>Zard OS v1.3（開発中）<br>Androidアプリ <span id="app-version">取得できません</span><br>Androidホーム</dd></div>
       </dl>
-      <p class="mock-note">「表示のみ」の項目はこの画面から変更できません。「未実装」の項目は端末の状態を取得・変更しません。</p>
+      <p class="mock-note">設定画面は状態確認が中心です。操作可能な項目は右側の仮想ボタンまたはホーム画面のQuick Ringを使用してください。Androidの制限により直接変更できない設定もあります。</p>
     </section>
 
     <button id="side-toggle" class="side-toggle" aria-label="サイドボタンを展開" aria-expanded="false" aria-controls="side-controls"><span aria-hidden="true"></span></button>
