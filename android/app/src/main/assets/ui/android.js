@@ -32,8 +32,18 @@ function renderApps() {
   document.querySelector('#apps-status').textContent = apps.length ? `${apps.length}個の起動可能なアプリ` : '起動可能なアプリがありません';
   for (const app of apps) {
     const button = document.createElement('button');
-    // Labels originate in installed apps: textContent prevents HTML/script injection.
-    button.textContent = app.label;
+    // Installed app labels are untrusted: use textContent, never innerHTML.
+    if (typeof app.icon === 'string' && app.icon.startsWith('data:image/png;base64,')) {
+      const icon = document.createElement('img');
+      icon.src = app.icon;
+      icon.alt = '';
+      icon.loading = 'lazy';
+      button.append(icon);
+    }
+    const label = document.createElement('span');
+    label.textContent = app.label;
+    button.append(label);
+    button.setAttribute('aria-label', app.label);
     button.addEventListener('click', () => ZardAndroid.launchApp(app.component));
     list.append(button);
   }
