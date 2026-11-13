@@ -144,5 +144,10 @@ document.querySelector('#close-power').addEventListener('click', () => powerMenu
 document.querySelector('#power-lock').addEventListener('click', () => {
   powerMenu.close();
   setSideOpen(false);
-  showScreen('lock');
+  // On Android, use the real device lock; the HTML lock is only a UI prototype.
+  if (window.ZardAndroid?.lockDevice) {
+    window.ZardAndroid.lockDevice();
+  } else {
+    showScreen('lock');
+  }
 });
