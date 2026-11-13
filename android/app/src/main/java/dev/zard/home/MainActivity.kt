@@ -1,6 +1,9 @@
 package dev.zard.home
 
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
+import android.hardware.camera2.CameraManager
 import android.app.NotificationManager
 import android.app.AlertDialog
 import android.app.admin.DevicePolicyManager
@@ -53,6 +56,8 @@ class MainActivity : Activity() {
     }
     private lateinit var screenState: ScreenState
     private var pageReady = false
+    private var torchCameraId: String? = null
+    private var torchEnabled = false
     private lateinit var webView: WebView
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val policy by lazy { getSystemService(DevicePolicyManager::class.java) }
@@ -221,7 +226,51 @@ class MainActivity : Activity() {
 
     private val dockPreferences by lazy { getSharedPreferences("edge-dock", MODE_PRIVATE) }
 
+    private fun toggleQuickTorch() {
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.CAMERA), 4201)
+            Toast.makeText(this, "ライトの使用にはカメラ権限が必要です。許可後にもう一度押してください", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            val camera = getSystemService(CameraManager::class.java)
+            val id = torchCameraId ?: camera.cameraIdList.firstOrNull { cameraId ->
+                camera.getCameraCharacteristics(cameraId)
+                    .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            } ?: run {
+                Toast.makeText(this, "ライト非対応の端末です", Toast.LENGTH_SHORT).show()
+                return
+            }
+            torchCameraId = id
+            camera.setTorchMode(id, !torchEnabled)
+            torchEnabled = !torchEnabled
+            Toast.makeText(this, if (torchEnabled) "ライト ON" else "ライト OFF", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            torchEnabled = false
+            Toast.makeText(this, "ライトを操作できません。カメラ使用中の可能性があります", Toast.LENGTH_LONG).show()
+        }
+    }
+
     inner class NativeBridge {
+        @JavascriptInterface fun openQuickSetting(label: String) {
+            runOnUiThread {
+                if (label == "ライト") { toggleQuickTorch(); return@runOnUiThread }
+                val action = when (label) {
+                    "Wi-Fi" -> Settings.ACTION_WIFI_SETTINGS
+                    "Bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
+                    "低電力" -> Settings.ACTION_BATTERY_SAVER_SETTINGS
+                    "画面回転" -> Settings.ACTION_DISPLAY_SETTINGS
+                    "明るさ" -> Settings.ACTION_DISPLAY_SETTINGS
+                    "機内モード" -> Settings.ACTION_AIRPLANE_MODE_SETTINGS
+                    else -> return@runOnUiThread
+                }
+                try { startActivity(Intent(action)) }
+                catch (_: RuntimeException) {
+                    Toast.makeText(this@MainActivity, "この端末では設定画面を開けません", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
         @JavascriptInterface fun getNotifications(): String {
             val allowed = notificationAccess()
             if (!allowed) NotificationStore.disconnect()
