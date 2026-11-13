@@ -47,7 +47,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = buildVersionCode
-        versionName = "1.1.0"
+        versionName = "1.3.0"
         testInstrumentationRunner = "android.test.InstrumentationTestRunner"
     }
     signingConfigs {
