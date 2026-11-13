@@ -83,7 +83,7 @@
     window.getSelection()?.removeAllRanges();
   }
   home.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || !event.isPrimary || !ring.hidden) return;
+    if (event.button !== 0 || !event.isPrimary || !ring.hidden || start !== null) return;
     // Allow the passive clock and blank home area; never steal interactive controls.
     if (event.target.closest('#edge-dock, #notification-preview, button, a, input, select, textarea, [role="button"]')) return;
     start = {id:event.pointerId, x:event.clientX, y:event.clientY};
@@ -92,6 +92,8 @@
   home.addEventListener('pointermove', event => {
     if (start && event.pointerId === start.id && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) cancelPending();
   });
+  // Leaving the home surface cancels the gesture instead of opening a stale ring.
+  home.addEventListener('pointerleave', cancelPending);
   document.addEventListener('pointerup', cancelPending);
   document.addEventListener('pointercancel', cancelPending);
   // A long press must never fire after Android backgrounds or interrupts the WebView.
