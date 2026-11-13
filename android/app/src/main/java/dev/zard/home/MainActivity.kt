@@ -271,11 +271,41 @@ class MainActivity : Activity() {
         @JavascriptInterface fun openQuickSetting(label: String) {
             runOnUiThread {
                 if (label == "ライト") { toggleQuickTorch(); return@runOnUiThread }
+                if (label == "画面回転") {
+                    if (!Settings.System.canWrite(this@MainActivity)) {
+                        AlertDialog.Builder(this@MainActivity)
+                            .setTitle("画面回転の操作を許可")
+                            .setMessage("自動回転をZard OSから切り替えるには、Androidの「システム設定の変更」を一度だけ許可してください。")
+                            .setNegativeButton("キャンセル", null)
+                            .setPositiveButton("許可画面へ") { _, _ ->
+                                try {
+                                    startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
+                                        .setData(android.net.Uri.parse("package:$packageName")))
+                                } catch (_: RuntimeException) {
+                                    Toast.makeText(this@MainActivity, "権限設定を開けません", Toast.LENGTH_SHORT).show()
+                                }
+                            }.show()
+                        return@runOnUiThread
+                    }
+                    try {
+                        val enabled = Settings.System.getInt(contentResolver,
+                            Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+                        val next = if (enabled) 0 else 1
+                        val saved = Settings.System.putInt(contentResolver,
+                            Settings.System.ACCELEROMETER_ROTATION, next)
+                        Toast.makeText(this@MainActivity,
+                            if (!saved) "自動回転を変更できません" else if (next == 1) "自動回転 ON" else "自動回転 OFF",
+                            Toast.LENGTH_SHORT).show()
+                    } catch (_: SecurityException) {
+                        Toast.makeText(this@MainActivity, "システム設定の変更権限を確認してください", Toast.LENGTH_LONG).show()
+                    }
+                    return@runOnUiThread
+                }
+
                 val action = when (label) {
                     "Wi-Fi" -> if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS
                     "Bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
                     "低電力" -> Settings.ACTION_BATTERY_SAVER_SETTINGS
-                    "画面回転" -> Settings.ACTION_DISPLAY_SETTINGS
                     "明るさ" -> Settings.ACTION_DISPLAY_SETTINGS
                     "機内モード" -> Settings.ACTION_AIRPLANE_MODE_SETTINGS
                     else -> return@runOnUiThread
