@@ -1,4 +1,7 @@
 /* Quick Ring PHASE 2: UI-only prototype. */
+/* Keep Android WebView from cancelling the blank-area hold as a scroll gesture. */
+#home { touch-action: none; -webkit-touch-callout: none; }
+#edge-dock, #dock-icons { touch-action: pan-y; }
 #quick-ring[hidden] { display: none; }
 #quick-ring { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 #quick-ring-backdrop { position: absolute; inset: 0; background: #08041055; pointer-events: auto; }
