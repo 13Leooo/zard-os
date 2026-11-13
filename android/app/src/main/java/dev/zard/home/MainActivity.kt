@@ -484,7 +484,14 @@ class MainActivity : Activity() {
         if (::webView.isInitialized) webView.onPause()
         super.onPause()
     }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); showHome(); refreshState() }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // Only a genuine launcher HOME request should reset the current UI screen.
+        // Other intents must preserve the screen the user was using.
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) showHome()
+        refreshState()
+    }
     private fun handleBack() {
         webView.evaluateJavascript("if (powerMenu.open) powerMenu.close(); else { showScreen('home'); setSideOpen(false); }", null)
     }
