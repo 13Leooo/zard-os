@@ -37,7 +37,7 @@
   home.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !event.isPrimary || !ring.hidden) return;
     // Only blank home background; never steal dock, clock, notification or other controls.
-    if (event.target !== home) return;
+    if (event.target.closest('#edge-dock, .home-clock, #notification-preview, button, a, input, select, textarea, [role="button"]')) return;
     start = {id:event.pointerId, x:event.clientX, y:event.clientY};
     pending = setTimeout(() => { const point = start; pending = null; start = null; if (point) open(point.x, point.y); }, 550);
   });
@@ -46,6 +46,10 @@
   });
   document.addEventListener('pointerup', cancelPending);
   document.addEventListener('pointercancel', cancelPending);
+  home.addEventListener('contextmenu', event => {
+    if (event.target.closest('#edge-dock, .home-clock, #notification-preview, button, a, input, select, textarea, [role="button"]')) return;
+    event.preventDefault();
+  });
   backdrop.addEventListener('click', close);
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !ring.hidden) close(); });
   new MutationObserver(() => { if (document.querySelector('#device').dataset.screen !== 'home') close(); })
