@@ -25,10 +25,10 @@
   function close() { cancelPending(); ring.hidden = true; }
   function open(x, y) {
     if (document.querySelector('#device').dataset.screen !== 'home') return;
-    const rect = home.getBoundingClientRect();
+    const rect = document.querySelector('#device').getBoundingClientRect();
     const radius = 130;
-    const cx = Math.max(rect.left + radius, Math.min(x, rect.right - radius));
-    const cy = Math.max(rect.top + radius, Math.min(y, rect.bottom - radius));
+    const cx = Math.max(radius, Math.min(x - rect.left, rect.width - radius));
+    const cy = Math.max(radius, Math.min(y - rect.top, rect.height - radius));
     ring.style.setProperty('--ring-x', cx + 'px');
     ring.style.setProperty('--ring-y', cy + 'px');
     document.querySelector('#quick-ring-label').textContent = 'Quick Ring';
