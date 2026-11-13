@@ -19,26 +19,13 @@
     button.addEventListener('click', () => { document.querySelector('#quick-ring-label').textContent = label + '：準備中'; });
     wheel.append(button);
   }
-  // Temporary diagnostic for Android WebView long-press failures; no native permissions.
-  const diagnostic = document.createElement('output');
-  diagnostic.setAttribute('aria-live', 'off');
-  diagnostic.style.cssText = 'position:fixed;bottom:32px;left:12px;right:32px;z-index:20;pointer-events:none;background:#130a20e8;color:#fff;padding:8px 10px;border-radius:8px;font:12px system-ui;white-space:normal;display:none';
-  document.querySelector('#device').append(diagnostic);
-  let diagnosticHide;
-  function trace(message) {
-    diagnostic.textContent = 'QR診断: ' + message;
-    diagnostic.style.display = 'block';
-    clearTimeout(diagnosticHide);
-    diagnosticHide = setTimeout(() => { diagnostic.style.display = 'none'; }, 4500);
-  }
-  document.addEventListener('pointerdown', event => {
-    if (document.querySelector('#device').dataset.screen === 'home')
-      trace('DOWN ' + (event.target.id || event.target.className || event.target.tagName) + ' / ' + event.pointerType);
-  }, true);
-  document.addEventListener('pointercancel', () => trace('CANCEL (WebView gesture)'), true);
-  document.addEventListener('contextmenu', event => {
-    if (document.querySelector('#device').dataset.screen === 'home') trace('CONTEXTMENU ' + event.target.tagName);
-  }, true);
+  // Android WebView can start text selection even after CSS user-select:none.
+  // Clear selection only on the non-editable home surface, leaving other screens alone.
+  document.addEventListener('selectionchange', () => {
+    if (document.querySelector('#device').dataset.screen !== 'home') return;
+    const selection = window.getSelection();
+    if (selection && !selection.isCollapsed) selection.removeAllRanges();
+  });
   let pending = null;
   let start = null;
   function cancelPending() { if (pending !== null) clearTimeout(pending); pending = null; start = null; }
@@ -53,20 +40,19 @@
     ring.style.setProperty('--ring-y', cy + 'px');
     document.querySelector('#quick-ring-label').textContent = 'Quick Ring';
     ring.hidden = false;
-    trace('OPEN OK');
+    window.getSelection()?.removeAllRanges();
   }
   home.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || !event.isPrimary || !ring.hidden) { trace('BLOCK: pointer/ring'); return; }
+    if (event.button !== 0 || !event.isPrimary || !ring.hidden) return;
     // Allow the passive clock and blank home area; never steal interactive controls.
-    if (event.target.closest('#edge-dock, #notification-preview, button, a, input, select, textarea, [role="button"]')) { trace('BLOCK: protected target'); return; }
+    if (event.target.closest('#edge-dock, #notification-preview, button, a, input, select, textarea, [role="button"]')) return;
     start = {id:event.pointerId, x:event.clientX, y:event.clientY};
-    trace('HOLD started (550ms)');
     pending = setTimeout(() => { const point = start; pending = null; start = null; if (point) open(point.x, point.y); }, 550);
   });
   home.addEventListener('pointermove', event => {
     if (start && event.pointerId === start.id && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) cancelPending();
   });
-  document.addEventListener('pointerup', event => { if (start) trace('UP before 550ms'); cancelPending(); });
+  document.addEventListener('pointerup', cancelPending);
   document.addEventListener('pointercancel', cancelPending);
   home.addEventListener('contextmenu', event => {
     if (event.target.closest('#edge-dock, #notification-preview, button, a, input, select, textarea, [role="button"]')) return;
