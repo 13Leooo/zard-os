@@ -43,7 +43,7 @@ jobs:
         working-directory: android
         env:
           ZARD_KEYSTORE_PASSWORD: ${{ secrets.ZARD_KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-daemon assembleDebug lintDebug
+        run: ./gradlew --no-daemon assembleDebug lintDebug testDebugUnitTest
       - name: Verify APK identity, certificate and versionCode
         run: >-
           GITHUB_SHA="$(git rev-parse HEAD)" python3 android/tools/signing.py verify-apk
