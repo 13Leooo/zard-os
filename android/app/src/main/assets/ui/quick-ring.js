@@ -15,7 +15,7 @@
     button.setAttribute('aria-label', label + '（準備中）');
     const icon = document.createElement('span');
     icon.textContent = symbol;
-    button.append(icon, document.createTextNode(label));
+    button.append(icon);
     button.addEventListener('click', () => { document.querySelector('#quick-ring-label').textContent = label + '：準備中'; });
     wheel.append(button);
   }
