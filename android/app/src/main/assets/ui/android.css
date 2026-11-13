@@ -1,0 +1,93 @@
+/* Android integrations only. The copied style.css, including Zard Flow, is unchanged. */
+/* Native system bars and insets are owned by Android, not by the Web UI. */
+.status-bar, .gesture-bar { display: none; }
+.screen { top: 0; }
+.home-apps { display: flex; gap: 28px; }
+[data-screen="apps"] .flow { opacity: .45; }
+.apps-search-wrap { display: flex; align-items: center; gap: 10px; background: #ffffff12; border: 1px solid #ffffff20; border-radius: 16px; padding: 12px 16px; margin-bottom: 14px; color: #c2bbce; }
+.apps-search-wrap input { width: 100%; min-width: 0; border: 0; outline: none; background: transparent; color: #fff; font: inherit; font-size: 16px; }
+.apps-search-wrap:focus-within { border-color: #ba8aff; }
+.apps-search-wrap input::placeholder { color: #c2bbce; }
+#app-list { display: flex; flex-direction: column; gap: 8px; padding-bottom: 24px; }
+#app-list button { width: 100%; min-height: 68px; padding: 10px 14px; border-radius: 16px; background: #ffffff12; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px; min-width: 0; font-size: 15px; text-align: left; }
+#app-list button img { width: 44px; height: 44px; object-fit: contain; flex-shrink: 0; }
+#app-list button span { min-width: 0; overflow-wrap: anywhere; text-align: left; line-height: 1.35; }
+#apps-status, #power-status { font-size: 12px; color: #c2bbce; }
+#grant-lock { background: #ffffff12; border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* Keep Flow visible behind a translucent settings panel. */
+#settings { background: #10091930; }
+@media (orientation: landscape) {
+  #device {
+    max-width: none; margin-inline: 0; border-inline: 0;
+  }
+  #lock {
+    display: flex; flex-direction: column; justify-content: space-between;
+    gap: 16px; padding: clamp(16px, 6vh, 48px) 64px;
+  }
+  #lock .lock-clock { margin-top: 0; }
+  #lock .lock-clock time { font-size: clamp(56px, 18vh, 100px); }
+  #lock .unlock { position: static; }
+}
+@media (max-height: 400px) {
+  .side-toggle, .side-buttons { top: 50%; transform: translateY(-50%); }
+  .home-apps { bottom: 24px; }
+}
+
+/* Native system-bar/cutout insets remain authoritative. Leave extra room on
+   the curved left edge, with a 44px target around each small round icon. */
+#home { padding-left: 80px; }
+#edge-dock { position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); max-height: calc(100% - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))); width: 48px; display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; }
+/* Four 44px targets and three 6px gaps; flex shrink handles short viewports. */
+#dock-icons { max-height: 194px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; }
+#edge-dock button { flex-shrink: 0; width: 44px; height: 44px; padding: 6px; border-radius: 50%; background: #21162dcc; }
+#edge-dock img { display: block; width: 32px; height: 32px; border-radius: 50%; object-fit: contain; }
+#edge-dock img[hidden], #edge-dock span[hidden] { display: none; }
+#edge-dock > button { font-size: 22px; }
+#edge-dock { user-select: none; -webkit-user-select: none; }
+#dock-editor { padding: 12px max(60px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: #10091980; }
+#dock-editor h2 { font-size: 18px; }
+#dock-editor p { font-size: 12px; }
+#dock-selected { list-style: none; margin: 0; padding: 0; }
+#dock-selected li { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+#dock-selected li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+#dock-editor img { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; }
+#dock-editor button { min-width: 44px; min-height: 44px; border-radius: 12px; background: #ffffff12; }
+#dock-editor button:disabled { opacity: .3; }
+#dock-available { display: grid; gap: 8px; }
+#dock-available button { display: flex; align-items: center; gap: 12px; padding: 8px; text-align: left; overflow-wrap: anywhere; }
+#dock-available span { min-width: 0; }
+#dock-icons:empty { display: none; }
+
+/* Initial Activity restoration should not animate from the HTML lock screen. */
+.restoring-screen .screen { transition: none; }
+
+/* Keep the passive volume overlay between the Dock and right-side controls. */
+.volume-feedback {
+  top: max(16px, calc(env(safe-area-inset-top) + 16px));
+  left: calc(env(safe-area-inset-left) + 80px);
+  right: calc(env(safe-area-inset-right) + 88px);
+  max-width: 240px; margin-inline: auto; transform: none;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px;
+  padding: 12px; border: 1px solid #ad65ff40; border-radius: 16px;
+  background: #120b20f2; white-space: normal; pointer-events: none;
+}
+.volume-feedback[hidden] { display: none; }
+.volume-label, #volume-note { grid-column: 1 / -1; }
+#volume-note { font-size: 11px; color: #c2bbce; }
+#volume-level { width: 100%; min-width: 0; height: 6px; align-self: center; border: 0; border-radius: 6px; overflow: hidden; accent-color: #bc6aff; }
+#volume-level::-webkit-progress-bar { background: #ffffff20; border-radius: 6px; }
+#volume-level::-webkit-progress-value { background: linear-gradient(90deg, #8624cf, #bc6aff); border-radius: 6px; }
+#volume-percent { font-variant-numeric: tabular-nums; }
+
+/* Home clock placement only; retain the existing typography and lock clock. */
+#home .home-clock {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 24px);
+  right: calc(env(safe-area-inset-right) + 24px);
+  left: calc(env(safe-area-inset-left) + 80px);
+  margin-top: 0;
+  text-align: right;
+}
+@media (max-height: 480px) {
+  #home .home-clock { right: calc(env(safe-area-inset-right) + 88px); }
+}

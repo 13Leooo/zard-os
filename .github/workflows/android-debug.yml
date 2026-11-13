@@ -1,0 +1,63 @@
+name: Android debug APK
+on:
+  push:
+    branches: [feature/zard-os-v1.1-android, feature/zard-os-v1.2-foundation, feature/zard-os-v1.3-notifications, feature/zard-os-v1.3-phase2-quick-ring]
+    # Allow an empty-commit push to request a new fixed-signature build.
+  pull_request:
+    paths: ['android/**', '.github/workflows/android-debug.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ZARD_SIGNER_SHA256: ${{ vars.ZARD_SIGNER_SHA256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Restore and verify fixed signing key
+        env:
+          ZARD_KEYSTORE_BASE64: ${{ secrets.ZARD_KEYSTORE_BASE64 }}
+          ZARD_KEYSTORE_PASSWORD: ${{ secrets.ZARD_KEYSTORE_PASSWORD }}
+        run: python3 android/tools/signing.py prepare-ci --directory "$RUNNER_TEMP/zard-signing"
+      - name: Assign increasing versionCode
+        shell: bash
+        run: |
+          version_code=$((1000 + GITHUB_RUN_NUMBER))
+          test "$version_code" -gt 1017
+          test "$version_code" -le 2100000000
+          echo "ZARD_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+          echo "APK versionCode: $version_code (must exceed 1017)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: '' # Skip the removed legacy 'tools' package; install the build SDK below.
+      - name: Install build SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build APK and run Android lint
+        working-directory: android
+        env:
+          ZARD_KEYSTORE_PASSWORD: ${{ secrets.ZARD_KEYSTORE_PASSWORD }}
+        run: ./gradlew --no-daemon assembleDebug lintDebug testDebugUnitTest
+      - name: Verify APK identity, certificate and versionCode
+        run: >-
+          GITHUB_SHA="$(git rev-parse HEAD)" python3 android/tools/signing.py verify-apk
+          --apk android/app/build/outputs/apk/debug/app-debug.apk
+          --report android/app/build/outputs/apk/debug/signing-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zard-os-quick-ring-${{ github.run_number }}-debug
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/signing-report.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove temporary signing key
+        if: always()
+        shell: bash
+        run: rm -rf -- "$RUNNER_TEMP/zard-signing"
