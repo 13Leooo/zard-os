@@ -273,7 +273,7 @@ class MainActivity : Activity() {
                 if (label == "ライト") { toggleQuickTorch(); return@runOnUiThread }
                 val action = when (label) {
                     "Wi-Fi" -> if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS
-                    "Bluetooth" -> if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_BLUETOOTH else Settings.ACTION_BLUETOOTH_SETTINGS
+                    "Bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
                     "低電力" -> Settings.ACTION_BATTERY_SAVER_SETTINGS
                     "画面回転" -> Settings.ACTION_DISPLAY_SETTINGS
                     "明るさ" -> Settings.ACTION_DISPLAY_SETTINGS
