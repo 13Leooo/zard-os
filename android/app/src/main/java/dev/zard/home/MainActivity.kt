@@ -25,6 +25,7 @@ import android.os.Build
 import android.view.View
 import android.view.ActionMode
 import android.view.WindowInsets
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -252,12 +253,27 @@ class MainActivity : Activity() {
     }
 
     inner class NativeBridge {
+        @JavascriptInterface fun getQuickBrightness(): Int {
+            val current = window.attributes.screenBrightness
+            return if (current >= 0f) (current * 100).roundToInt().coerceIn(5, 100)
+            else try { (Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS) * 100 / 255).coerceIn(5, 100) }
+            catch (_: Settings.SettingNotFoundException) { 50 }
+        }
+
+        @JavascriptInterface fun setQuickBrightness(percent: Int) {
+            runOnUiThread {
+                val params = window.attributes
+                params.screenBrightness = (percent.coerceIn(5, 100) / 100f)
+                window.attributes = params
+            }
+        }
+
         @JavascriptInterface fun openQuickSetting(label: String) {
             runOnUiThread {
                 if (label == "ライト") { toggleQuickTorch(); return@runOnUiThread }
                 val action = when (label) {
-                    "Wi-Fi" -> Settings.ACTION_WIFI_SETTINGS
-                    "Bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
+                    "Wi-Fi" -> if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS
+                    "Bluetooth" -> if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_BLUETOOTH else Settings.ACTION_BLUETOOTH_SETTINGS
                     "低電力" -> Settings.ACTION_BATTERY_SAVER_SETTINGS
                     "画面回転" -> Settings.ACTION_DISPLAY_SETTINGS
                     "明るさ" -> Settings.ACTION_DISPLAY_SETTINGS
