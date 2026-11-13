@@ -1,5 +1,5 @@
 'use strict';
-// PHASE 2 UI shell only. Android toggles and persistence are intentionally not connected.
+// Quick Ring: keep the home long-press gesture isolated from other screens and controls.
 (() => {
   const home = document.querySelector('#home');
   const ring = document.querySelector('#quick-ring');
@@ -94,6 +94,11 @@
   });
   document.addEventListener('pointerup', cancelPending);
   document.addEventListener('pointercancel', cancelPending);
+  // A long press must never fire after Android backgrounds or interrupts the WebView.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) close();
+  });
+  window.addEventListener('blur', cancelPending);
   home.addEventListener('contextmenu', event => {
     if (event.target.closest('#edge-dock, #notification-preview, button, a, input, select, textarea, [role="button"]')) return;
     event.preventDefault();
