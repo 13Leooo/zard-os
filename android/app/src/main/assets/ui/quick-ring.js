@@ -6,16 +6,34 @@
   const wheel = document.querySelector('#quick-ring-wheel');
   const backdrop = document.querySelector('#quick-ring-backdrop');
   if (!home || !ring || !wheel || !backdrop) return;
-  const items = [['◉','Wi-Fi'],['ᛒ','Bluetooth'],['▱','低電力'],['▣','画面回転'],['☼','明るさ'],['✦','ライト'],['✈','機内モード']];
-  for (const [index, [symbol, label]] of items.entries()) {
+  // Inline SVG icons avoid platform-dependent Unicode glyph rendering.
+  const items = [
+    ['Wi-Fi', '<path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5.5 12.3a10 10 0 0 1 13 0"/><path d="M9 15.8a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/>'],
+    ['Bluetooth', '<path d="M7 7l10 10-5 4V3l5 4L7 17"/>'],
+    ['低電力', '<rect x="3" y="7" width="17" height="10" rx="2"/><path d="M22 10v4"/><path d="M12 9l-3 4h3l-1 3 4-5h-3l1-2"/>'],
+    ['画面回転', '<rect x="8" y="6" width="9" height="13" rx="2"/><path d="M4 10a8 8 0 0 1 9-7"/><path d="M10 1l3 2-2 3"/><path d="M20 14a8 8 0 0 1-9 7"/><path d="M14 23l-3-2 2-3"/>'],
+    ['明るさ', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>'],
+    ['ライト', '<path d="M8 3h8l-1 7-3 3-3-3-1-7Z"/><path d="M10 13v8h4v-8"/><path d="M9 7h6"/>'],
+    ['機内モード', '<path d="M21 3L10 14"/><path d="M21 3l-5 18-5-7-7-5 17-6Z"/>']
+  ];
+  for (const [index, [label, paths]] of items.entries()) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'quick-ring-item';
     button.style.setProperty('--angle', (index * 360 / items.length) + 'deg');
     button.setAttribute('aria-label', label + '（準備中）');
-    const icon = document.createElement('span');
-    icon.textContent = symbol;
-    button.append(icon);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '28');
+    svg.setAttribute('height', '28');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = paths;
+    button.append(svg);
     button.addEventListener('click', () => { document.querySelector('#quick-ring-label').textContent = label + '：準備中'; });
     wheel.append(button);
   }
