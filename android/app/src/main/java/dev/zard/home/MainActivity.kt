@@ -20,6 +20,7 @@ import java.io.ByteArrayOutputStream
 import android.os.Bundle
 import android.os.Build
 import android.view.View
+import android.view.ActionMode
 import android.view.WindowInsets
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -106,7 +107,17 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         volumeControlStream = AudioManager.STREAM_MUSIC
-        webView = WebView(this)
+        // Quick Ring owns long-press on home; keep selection elsewhere unchanged.
+        webView = object : WebView(this) {
+            override fun startActionMode(callback: ActionMode.Callback?): ActionMode? {
+                if (screenState.screen == "home") return null
+                return super.startActionMode(callback)
+            }
+            override fun startActionMode(callback: ActionMode.Callback?, type: Int): ActionMode? {
+                if (screenState.screen == "home") return null
+                return super.startActionMode(callback, type)
+            }
+        }
         // Keep the initial HTML lock screen hidden until the selected screen is ready.
         webView.visibility = View.INVISIBLE
         webView.setBackgroundColor(android.graphics.Color.BLACK)
