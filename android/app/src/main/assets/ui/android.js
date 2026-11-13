@@ -21,18 +21,18 @@ function refreshAppVersion() {
   document.querySelector('#app-version').textContent = label;
 }
 
-function renderApps() {
+let installedApps = [];
+
+function filterApps() {
   const list = document.querySelector('#app-list');
+  const query = document.querySelector('#apps-search').value.trim().toLocaleLowerCase();
   list.replaceChildren();
-  if (!window.ZardAndroid) {
-    document.querySelector('#apps-status').textContent = 'Androidアプリ内でのみ利用できます';
-    return;
-  }
-  const apps = JSON.parse(ZardAndroid.getApps());
-  document.querySelector('#apps-status').textContent = apps.length ? `${apps.length}個の起動可能なアプリ` : '起動可能なアプリがありません';
-  for (const app of apps) {
+  const matches = installedApps.filter(app => app.label.toLocaleLowerCase().includes(query));
+  document.querySelector('#apps-status').textContent = query
+    ? (matches.length ? `${matches.length}件の検索結果` : '一致するアプリがありません')
+    : (installedApps.length ? `${installedApps.length}個の起動可能なアプリ` : '起動可能なアプリがありません');
+  for (const app of matches) {
     const button = document.createElement('button');
-    // Installed app labels are untrusted: use textContent, never innerHTML.
     if (typeof app.icon === 'string' && app.icon.startsWith('data:image/png;base64,')) {
       const icon = document.createElement('img');
       icon.src = app.icon;
@@ -47,8 +47,19 @@ function renderApps() {
     button.addEventListener('click', () => ZardAndroid.launchApp(app.component));
     list.append(button);
   }
-  return apps;
 }
+
+function renderApps() {
+  if (!window.ZardAndroid) {
+    document.querySelector('#apps-status').textContent = 'Androidアプリ内でのみ利用できます';
+    return [];
+  }
+  installedApps = JSON.parse(ZardAndroid.getApps());
+  filterApps();
+  return installedApps;
+}
+
+document.querySelector('#apps-search').addEventListener('input', filterApps);
 
 window.refreshAndroidVolume = () => {
   if (window.ZardAndroid) applyAndroidState(JSON.parse(ZardAndroid.getState()));
