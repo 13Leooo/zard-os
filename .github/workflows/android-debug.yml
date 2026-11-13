@@ -51,7 +51,7 @@ jobs:
           --report android/app/build/outputs/apk/debug/signing-report.json
       - uses: actions/upload-artifact@v4
         with:
-          name: zard-os-quick-ring-debug
+          name: zard-os-quick-ring-${{ github.run_number }}-debug
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/apk/debug/signing-report.json
