@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="android.css">
   <link rel="stylesheet" href="notifications.css">
+  <link rel="stylesheet" href="quick-ring.css">
 </head>
 <body>
   <main id="device" data-screen="lock">
@@ -29,6 +30,8 @@
       <div class="home-clock"><time id="home-time"></time></div>
       <button id="notification-preview" aria-label="通知一覧を開く"><span id="notification-preview-content"></span></button>
     </section>
+
+    <div id="quick-ring" hidden aria-label="Zard Quick Ring"><div id="quick-ring-backdrop"></div><div id="quick-ring-wheel" role="group" aria-label="クイック操作"><div id="quick-ring-label">Quick Ring</div></div></div>
 
     <section id="dock-editor" class="screen" aria-labelledby="dock-title" inert>
       <div class="settings-heading"><button id="dock-back" aria-label="ホームに戻る">‹</button><h1 id="dock-title">Edge Dock</h1></div>
@@ -102,5 +105,6 @@
   <script src="dock.js"></script>
   <script src="android.js"></script>
   <script src="notifications.js"></script>
+  <script src="quick-ring.js"></script>
 </body>
 </html>
