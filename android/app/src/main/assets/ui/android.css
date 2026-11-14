@@ -101,3 +101,17 @@
 .smart-settings-shortcuts button:focus-visible { outline: 2px solid #bc6aff; outline-offset: 2px; }
 #settings .settings-list { scroll-margin-top: 40px; }
 #settings .settings-list > div { scroll-margin-block: 32px; }
+
+/* Editable favorites keep the original Zard OS translucent treatment. */
+.smart-settings-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.smart-settings-toolbar button, #smart-settings-choices button, .smart-settings-tile-controls button { min-width: 44px; min-height: 44px; border-radius: 12px; background: #ffffff12; }
+.smart-settings-toolbar button { padding-inline: 14px; }
+.smart-settings-shortcuts .smart-settings-tile { min-width: 0; border-radius: 16px; background: #ffffff12; border: 1px solid #ffffff16; }
+.smart-settings-tile > button { display: block; width: 100%; min-height: 64px; padding: 14px; text-align: left; background: transparent; border: 0; border-radius: 16px; font-size: 14px; }
+.smart-settings-tile-controls { display: flex; justify-content: space-around; gap: 2px; padding: 0 6px 8px; }
+.smart-settings-tile-controls button { flex: 1; min-width: 0; }
+.smart-settings-tile-controls button:disabled { opacity: .35; }
+#smart-settings-editor[hidden] { display: none; }
+#smart-settings-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+#smart-settings-choices button { padding: 10px; text-align: left; }
+#smart-settings-status { font-size: 12px; color: #d4b0ff; }
