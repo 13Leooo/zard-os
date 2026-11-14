@@ -184,6 +184,7 @@ class MainActivity : Activity() {
                 view.evaluateJavascript("window.refreshNotifications?.()", null)
                 view.evaluateJavascript("restoreScreen(${JSONObject.quote(screenState.screen)}); setSideOpen(false)") {
                     view.visibility = View.VISIBLE
+                    skipRedundantLockIfAuthenticated()
                 }
             }
         }
@@ -254,6 +255,15 @@ class MainActivity : Activity() {
     }
 
     private val settingsPreferences by lazy { getSharedPreferences("zard-settings", MODE_PRIVATE) }
+
+    // The system keyguard owns authentication. Never show a second in-app
+    // lock screen after the user has already unlocked Android.
+    private fun skipRedundantLockIfAuthenticated() {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        if (!keyguard.isDeviceLocked && pageReady && screenState.screen == "lock") {
+            webView.evaluateJavascript("if (device.dataset.screen === 'lock') showScreen('home')", null)
+        }
+    }
 
     private fun requestSafeUnlock() {
         val keyguard = getSystemService(KeyguardManager::class.java)
@@ -521,7 +531,7 @@ class MainActivity : Activity() {
         }
         notificationObserver()
         lastMediaVolume = mediaVolume()
-        if (::webView.isInitialized) { webView.onResume(); refreshState() }
+        if (::webView.isInitialized) { webView.onResume(); refreshState(); skipRedundantLockIfAuthenticated() }
     }
     override fun onPause() {
         notificationsObserved = false
