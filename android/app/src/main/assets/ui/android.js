@@ -129,14 +129,17 @@ refreshAndroidState();
   const status = document.getElementById('smart-settings-status');
   let favorites = defaults.slice();
   try {
-    const stored = JSON.parse(localStorage.getItem(key));
+    const stored = JSON.parse(window.ZardAndroid?.getUiPreference?.("favorites") || localStorage.getItem(key));
     if (Array.isArray(stored) && stored.every(id => typeof id === 'string')) {
       favorites = [...new Set(stored.filter(id => catalog.some(item => item[0] === id)))];
     }
   } catch { /* Missing or corrupt saved data falls back to defaults. */ }
   function persist(next) {
     try {
-      localStorage.setItem(key, JSON.stringify(next));
+      const value = JSON.stringify(next);
+      if (window.ZardAndroid?.saveUiPreference) {
+        if (!window.ZardAndroid.saveUiPreference("favorites", value)) throw new Error("native save failed");
+      } else localStorage.setItem(key, value);
       favorites = next;
       status.textContent = '';
       render();
@@ -268,7 +271,7 @@ for (const [id, delta] of [['settings-volume-down', -10], ['settings-volume-up',
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let settings = { enabled: true, level: 'dynamic' };
   try {
-    const stored = JSON.parse(localStorage.getItem(key));
+    const stored = JSON.parse(window.ZardAndroid?.getUiPreference?.("flow") || localStorage.getItem(key));
     if (stored && typeof stored.enabled === 'boolean' && allowed.includes(stored.level)) {
       settings = { enabled: stored.enabled, level: stored.level };
     }
@@ -286,7 +289,12 @@ for (const [id, delta] of [['settings-volume-down', -10], ['settings-volume-up',
   }
   function save() {
     settings = { enabled: enabled.checked, level: level.value };
-    try { localStorage.setItem(key, JSON.stringify(settings)); }
+    try {
+      const value = JSON.stringify(settings);
+      if (window.ZardAndroid?.saveUiPreference) {
+        if (!window.ZardAndroid.saveUiPreference("flow", value)) throw new Error("native save failed");
+      } else localStorage.setItem(key, value);
+    }
     catch { note.textContent = '設定を保存できませんでした'; }
     apply();
   }
