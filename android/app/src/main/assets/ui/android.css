@@ -155,3 +155,18 @@
 @media (prefers-reduced-motion: reduce) {
   #device .flow-ribbon { animation: none !important; }
 }
+
+/* Category navigation retains the Zard OS transparent list language. */
+#settings-overview[hidden], #settings-detail[hidden] { display: none !important; }
+#settings-category-list { display: flex; flex-direction: column; margin-top: 8px; }
+.settings-category-button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 70px; padding: 16px 4px; text-align: left; background: transparent; border-bottom: 1px solid #ffffff18; font-size: 16px; }
+.settings-category-button span { color: #c2a2ed; font-size: 27px; }
+#settings-detail-title { font-size: 28px; font-weight: 500; margin: 0; }
+#settings-detail .settings-list { margin-top: 24px; }
+#settings-detail .settings-list > div { align-items: flex-start; }
+#settings-detail .settings-list dt { min-width: 0; flex: 0 0 32%; overflow-wrap: anywhere; }
+#settings-detail .settings-list dd { max-width: none; flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+#settings-detail .settings-list dd label { text-align: left; }
+#settings-detail .settings-volume-controls { justify-content: flex-start; }
+#settings-detail .flow-setting-toggle { justify-content: flex-start !important; }
+#settings-detail .settings-list small { overflow-wrap: anywhere; }
