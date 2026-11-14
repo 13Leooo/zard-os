@@ -518,7 +518,7 @@ class MainActivity : Activity() {
         refreshState()
     }
     private fun handleBack() {
-        webView.evaluateJavascript("if (powerMenu.open) powerMenu.close(); else { showScreen('home'); setSideOpen(false); }", null)
+        webView.evaluateJavascript("if (powerMenu.open) powerMenu.close(); else if (device.dataset.screen !== 'lock') { showScreen('home'); setSideOpen(false); }", null)
     }
     @Deprecated("Used only on Android 12L and earlier")
     override fun onBackPressed() { handleBack() }
