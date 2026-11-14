@@ -173,3 +173,15 @@
 
 .smart-settings-tile.favorite-dragging { outline: 2px solid #bc6aff; outline-offset: 2px; }
 .smart-settings-tile[draggable="true"] > button:first-child { touch-action: pan-y; }
+
+/* Lock presentation: full-bleed Zard Flow, large clock, quiet swipe affordance.
+   Android's real keyguard remains responsible for PIN and biometrics. */
+#device[data-screen="lock"] .flow { opacity: .7; }
+#lock { padding: 30px 24px 70px; display: flex; flex-direction: column; align-items: stretch; }
+#lock .lock-clock { margin-top: clamp(60px, 14vh, 130px); text-align: center; }
+#lock .lock-clock time { font-size: clamp(68px, 18vw, 104px); font-variant-numeric: tabular-nums; font-weight: 250; letter-spacing: -.055em; text-shadow: 0 3px 22px #0008; }
+#lock .lock-clock p { margin-top: 12px; font-size: 16px; color: #e4d9f0; }
+#lock .unlock { left: 24px; right: 24px; bottom: max(46px, env(safe-area-inset-bottom)); min-height: 78px; padding: 8px; border-radius: 20px; color: #f5f2ff; }
+#lock .unlock span { font-size: 13px; letter-spacing: .06em; }
+#lock .unlock:active { background: #ffffff10; }
+@media (prefers-reduced-motion: reduce) { #lock .unlock { transition: none; } }
