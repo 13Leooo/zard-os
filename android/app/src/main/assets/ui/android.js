@@ -256,3 +256,44 @@ refreshAndroidState();
 for (const [id, delta] of [['settings-volume-down', -10], ['settings-volume-up', 10]]) {
   document.getElementById(id).addEventListener('click', () => changeVolume(delta));
 }
+
+/* Zard Flow 2.0 preferences: no animation rendering loop, no change to artwork. */
+(() => {
+  const enabled = document.getElementById('flow-enabled');
+  const level = document.getElementById('flow-motion-level');
+  const note = document.getElementById('flow-motion-note');
+  const device = document.getElementById('device');
+  const key = 'zard.flow.motion.v2';
+  const allowed = ['subtle', 'normal', 'dynamic'];
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let settings = { enabled: true, level: 'dynamic' };
+  try {
+    const stored = JSON.parse(localStorage.getItem(key));
+    if (stored && typeof stored.enabled === 'boolean' && allowed.includes(stored.level)) {
+      settings = { enabled: stored.enabled, level: stored.level };
+    }
+  } catch { /* Keep safe defaults if storage is unavailable or corrupt. */ }
+  function apply() {
+    enabled.checked = settings.enabled;
+    level.value = settings.level;
+    level.disabled = !settings.enabled || reduced.matches;
+    device.dataset.flowEnabled = String(settings.enabled);
+    device.dataset.flowMotion = settings.level;
+    device.dataset.flowPaused = String(document.hidden);
+    note.textContent = reduced.matches
+      ? '端末の「動きを減らす」が有効なため、アニメーションを停止しています'
+      : 'Zard OSの壁紙だけに適用されます';
+  }
+  function save() {
+    settings = { enabled: enabled.checked, level: level.value };
+    try { localStorage.setItem(key, JSON.stringify(settings)); }
+    catch { note.textContent = '設定を保存できませんでした'; }
+    apply();
+  }
+  enabled.addEventListener('change', save);
+  level.addEventListener('change', save);
+  document.addEventListener('visibilitychange', apply);
+  if (reduced.addEventListener) reduced.addEventListener('change', apply);
+  else if (reduced.addListener) reduced.addListener(apply);
+  apply();
+})();
