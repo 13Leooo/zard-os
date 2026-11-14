@@ -78,16 +78,17 @@
         </div>
       </div>
       <p class="section-label">すべての設定</p>
+      <p class="section-label smart-category-heading">画面・サウンド</p>
       <dl class="settings-list">
         <div id="smart-setting-display"><dt>ディスプレイ</dt><dd>ダークテーマ固定<br><label for="settings-brightness">Zard OS内の明るさ <output id="settings-brightness-value">--%</output></label><input id="settings-brightness" type="range" min="5" max="100" value="50" aria-label="Zard OS内の画面の明るさ"><small>Android全体の明るさは変更しません</small></dd></div>
         <div id="smart-setting-flow"><dt>アニメーション</dt><dd>表示のみ · Zard Flow Premium Purpleを使用中<br>OSの「動きを減らす」設定に対応<br>Zard OS内のON/OFF切替は未実装</dd></div>
-        <div id="smart-setting-sound"><dt>サウンド</dt><dd>メディア音量 <span id="settings-volume">--%</span><br>変更は右側の仮想音量ボタンから</dd></div>
-        <div id="smart-setting-wifi"><dt>Wi-Fi</dt><dd>ホーム画面のQuick RingからAndroidのWi-Fi操作パネルを開けます<br>Zard OSからの直接切替には非対応</dd></div>
+        <div id="smart-setting-sound"><dt>サウンド</dt><dd>メディア音量 <span id="settings-volume">--%</span><div class="settings-volume-controls"><button id="settings-volume-down" type="button" aria-label="メディア音量を下げる">−</button><button id="settings-volume-up" type="button" aria-label="メディア音量を上げる">＋</button></div><small>Androidのメディア音量を変更します</small></dd></div>
+        </dl><p class="section-label smart-category-heading">接続</p><dl class="settings-list"><div id="smart-setting-wifi"><dt>Wi-Fi</dt><dd>ホーム画面のQuick RingからAndroidのWi-Fi操作パネルを開けます<br>Zard OSからの直接切替には非対応</dd></div>
         <div id="smart-setting-bluetooth"><dt>Bluetooth</dt><dd>ホーム画面のQuick RingからAndroidのBluetooth設定を開けます<br>Zard OSからの直接切替には非対応</dd></div>
-        <div id="smart-setting-lock"><dt>端末ロック</dt><dd>動作中（許可時）· Androidの端末ロック<br><span id="lock-status">利用不可（未許可）</span><br><button id="grant-lock">権限設定</button><br>模擬ロック画面への移動とは異なります</dd></div>
+        </dl><p class="section-label smart-category-heading">セキュリティ・端末情報</p><dl class="settings-list"><div id="smart-setting-lock"><dt>端末ロック</dt><dd>動作中（許可時）· Androidの端末ロック<br><span id="lock-status">利用不可（未許可）</span><br><button id="grant-lock">権限設定</button><br>模擬ロック画面への移動とは異なります</dd></div>
         <div id="smart-setting-info"><dt>システム情報</dt><dd>Zard OS v1.3（開発中）<br>Androidアプリ <span id="app-version">取得できません</span><br>Androidホーム</dd></div>
       </dl>
-      <p class="mock-note">設定画面は状態確認が中心です。操作可能な項目は右側の仮想ボタンまたはホーム画面のQuick Ringを使用してください。Androidの制限により直接変更できない設定もあります。</p>
+      <p class="mock-note">一部の設定はAndroidの設定画面を開いて操作します。Zard OSから直接変更できない項目もあります。</p>
     </section>
 
     <button id="side-toggle" class="side-toggle" aria-label="サイドボタンを展開" aria-expanded="false" aria-controls="side-controls"><span aria-hidden="true"></span></button>
