@@ -218,3 +218,36 @@ refreshAndroidState();
   });
   render();
 })();
+
+/* Brightness control shares the existing native window-brightness API with Quick Ring. */
+(() => {
+  const slider = document.getElementById('settings-brightness');
+  const value = document.getElementById('settings-brightness-value');
+  const clamp = number => Math.max(5, Math.min(100, Math.round(number)));
+  function refresh() {
+    if (!window.ZardAndroid?.getQuickBrightness) {
+      slider.disabled = true;
+      value.textContent = 'Androidで利用可能';
+      return;
+    }
+    try {
+      const current = Number(window.ZardAndroid.getQuickBrightness());
+      if (!Number.isFinite(current)) throw new Error('Invalid brightness');
+      slider.disabled = false;
+      slider.value = String(clamp(current));
+      value.textContent = slider.value + '%';
+    } catch {
+      slider.disabled = true;
+      value.textContent = '取得できません';
+    }
+  }
+  slider.addEventListener('input', () => {
+    const next = clamp(Number(slider.value));
+    value.textContent = next + '%';
+    try { window.ZardAndroid?.setQuickBrightness?.(next); }
+    catch { value.textContent = '変更できません'; }
+  });
+  document.getElementById('open-settings').addEventListener('click', refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && document.querySelector('#device').dataset.screen === 'settings') refresh(); });
+  refresh();
+})();
