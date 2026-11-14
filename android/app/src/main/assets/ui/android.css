@@ -128,3 +128,30 @@
 .settings-volume-controls button { width: 48px; height: 44px; border-radius: 12px; background: #ffffff12; border: 1px solid #ffffff16; font-size: 22px; }
 .settings-volume-controls button:focus-visible { outline: 2px solid #bc6aff; }
 #smart-setting-sound small { display: block; font-size: 11px; line-height: 1.5; }
+
+/* Zard Flow 2.0: original ribbon gradients, geometry, and highlights are untouched.
+   Only composited transform animation timing and travel are overridden. */
+#device[data-flow-motion="subtle"] .flow-ribbon { animation-duration: 26s; }
+#device[data-flow-motion="normal"] .flow-ribbon { animation-duration: 18s; }
+#device[data-flow-motion="dynamic"] .flow-ribbon { animation-duration: 12s; animation-name: zard-flow-dynamic; }
+#device[data-flow-motion="dynamic"] .flow-ribbon-back { animation-name: zard-flow-dynamic-back; animation-delay: -6s; }
+@keyframes zard-flow-dynamic {
+  from { transform: translate(-6%, -5%) rotate(-32deg) scale(1); }
+  to { transform: translate(13%, 10%) rotate(-15deg) scale(1.08); }
+}
+@keyframes zard-flow-dynamic-back {
+  from { transform: translate(5%, 5%) rotate(34deg); }
+  to { transform: translate(-12%, -9%) rotate(17deg); }
+}
+#device[data-flow-enabled="false"] .flow-ribbon { animation: none !important; }
+#device[data-flow-paused="true"] .flow-ribbon { animation-play-state: paused !important; }
+#smart-setting-flow dd { min-width: 0; }
+#smart-setting-flow label { display: block; margin-bottom: 8px; }
+#smart-setting-flow .flow-setting-toggle { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+#flow-enabled { accent-color: #bc6aff; width: 20px; height: 20px; flex-shrink: 0; }
+#flow-motion-level { width: 100%; min-height: 44px; padding: 8px; border-radius: 10px; background: #21162d; color: #f5f2ff; border: 1px solid #ffffff25; }
+#flow-motion-level:disabled { opacity: .45; }
+#flow-motion-note { display: block; font-size: 11px; line-height: 1.5; margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  #device .flow-ribbon { animation: none !important; }
+}
