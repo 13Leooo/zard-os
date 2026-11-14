@@ -112,3 +112,18 @@ for (const id of ['volume-up', 'volume-down']) {
 }
 refreshAppVersion();
 refreshAndroidState();
+
+/* Smart Settings Phase 1: shortcuts reuse existing native actions or scroll to existing controls. */
+document.querySelectorAll('[data-smart-target]').forEach(button => {
+  button.addEventListener('click', () => {
+    const target = button.dataset.smartTarget;
+    if (target === 'wifi' || target === 'bluetooth') {
+      if (window.ZardAndroid?.openQuickSetting) {
+        ZardAndroid.openQuickSetting(target === 'wifi' ? 'Wi-Fi' : 'Bluetooth');
+      }
+      return;
+    }
+    const section = document.getElementById('smart-setting-' + target);
+    section?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+});
