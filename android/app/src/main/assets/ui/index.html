@@ -65,15 +65,16 @@
     <section id="settings" class="screen" aria-labelledby="settings-title" inert>
       <div class="settings-heading"><button id="back" aria-label="ホームに戻る">‹</button><h1 id="settings-title">設定</h1></div>
       <div class="smart-settings-intro">
-        <p class="section-label">QUICK ACCESS</p>
+        <div class="smart-settings-toolbar">
+          <p class="section-label">QUICK ACCESS</p>
+          <button id="smart-settings-edit" type="button" aria-expanded="false" aria-controls="smart-settings-editor">編集</button>
+        </div>
         <p class="smart-settings-note">よく使う設定へすばやくアクセス</p>
-        <div class="smart-settings-shortcuts" aria-label="よく使う設定">
-          <button type="button" data-smart-target="wifi">Wi-Fi</button>
-          <button type="button" data-smart-target="bluetooth">Bluetooth</button>
-          <button type="button" data-smart-target="sound">サウンド</button>
-          <button type="button" data-smart-target="display">ディスプレイ</button>
-          <button type="button" data-smart-target="flow">Zard Flow</button>
-          <button type="button" data-smart-target="lock">端末ロック</button>
+        <div id="smart-settings-shortcuts" class="smart-settings-shortcuts" aria-label="よく使う設定"></div>
+        <div id="smart-settings-editor" hidden>
+          <p class="smart-settings-note">追加・削除と上下ボタンで順番を変更できます</p>
+          <div id="smart-settings-choices"></div>
+          <p id="smart-settings-status" role="status"></p>
         </div>
       </div>
       <p class="section-label">すべての設定</p>
