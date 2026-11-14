@@ -1,5 +1,6 @@
 package dev.zard.home
 
+import android.app.KeyguardManager
 import android.app.Activity
 import android.Manifest
 import android.content.pm.PackageManager
@@ -254,7 +255,31 @@ class MainActivity : Activity() {
 
     private val settingsPreferences by lazy { getSharedPreferences("zard-settings", MODE_PRIVATE) }
 
+    private fun requestSafeUnlock() {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        if (!keyguard.isDeviceLocked) {
+            if (pageReady) webView.evaluateJavascript("showScreen('home')", null)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() {
+                    if (pageReady && !keyguard.isDeviceLocked) {
+                        webView.evaluateJavascript("showScreen('home')", null)
+                    }
+                }
+                override fun onDismissError() {
+                    Toast.makeText(this@MainActivity, "Androidのロック解除を完了してください", Toast.LENGTH_SHORT).show()
+                }
+            })
+        }
+    }
+
     inner class NativeBridge {
+        @JavascriptInterface fun requestSafeUnlock() {
+            runOnUiThread { this@MainActivity.requestSafeUnlock() }
+        }
+
         @JavascriptInterface fun getUiPreference(key: String): String {
             if (key !in setOf("favorites", "flow")) return ""
             return settingsPreferences.getString(key, "") ?: ""
