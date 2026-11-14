@@ -113,17 +113,108 @@ for (const id of ['volume-up', 'volume-down']) {
 refreshAppVersion();
 refreshAndroidState();
 
-/* Smart Settings Phase 1: shortcuts reuse existing native actions or scroll to existing controls. */
-document.querySelectorAll('[data-smart-target]').forEach(button => {
-  button.addEventListener('click', () => {
-    const target = button.dataset.smartTarget;
-    if (target === 'wifi' || target === 'bluetooth') {
+/* Smart Settings favorites. Keep settings UI and Android actions independent. */
+(() => {
+  const catalog = [
+    ['wifi', 'Wi-Fi'], ['bluetooth', 'Bluetooth'], ['sound', 'サウンド'],
+    ['display', 'ディスプレイ'], ['flow', 'Zard Flow'],
+    ['lock', '端末ロック'], ['info', 'システム情報']
+  ];
+  const defaults = ['wifi', 'bluetooth', 'sound', 'display', 'flow', 'lock'];
+  const key = 'zard.smartSettings.favorites.v1';
+  const shortcuts = document.getElementById('smart-settings-shortcuts');
+  const editor = document.getElementById('smart-settings-editor');
+  const choices = document.getElementById('smart-settings-choices');
+  const editButton = document.getElementById('smart-settings-edit');
+  const status = document.getElementById('smart-settings-status');
+  let favorites = defaults.slice();
+  try {
+    const stored = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(stored) && stored.every(id => typeof id === 'string')) {
+      favorites = [...new Set(stored.filter(id => catalog.some(item => item[0] === id)))];
+    }
+  } catch { /* Missing or corrupt saved data falls back to defaults. */ }
+  function persist(next) {
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      favorites = next;
+      status.textContent = '';
+      render();
+    } catch {
+      status.textContent = '設定を保存できませんでした。空き容量やアプリの保存設定を確認してください。';
+    }
+  }
+  function activate(id) {
+    if (id === 'wifi' || id === 'bluetooth') {
       if (window.ZardAndroid?.openQuickSetting) {
-        ZardAndroid.openQuickSetting(target === 'wifi' ? 'Wi-Fi' : 'Bluetooth');
+        window.ZardAndroid.openQuickSetting(id === 'wifi' ? 'Wi-Fi' : 'Bluetooth');
+      } else {
+        status.textContent = 'Androidアプリでのみ利用できます';
       }
       return;
     }
-    const section = document.getElementById('smart-setting-' + target);
-    section?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const target = document.getElementById('smart-setting-' + id);
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function makeButton(label, action, ariaLabel = label) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.setAttribute('aria-label', ariaLabel);
+    button.addEventListener('click', action);
+    return button;
+  }
+  function render() {
+    shortcuts.replaceChildren();
+    choices.replaceChildren();
+    if (!favorites.length) {
+      const empty = document.createElement('p');
+      empty.className = 'smart-settings-note';
+      empty.textContent = '項目がありません。「編集」から追加できます。';
+      shortcuts.append(empty);
+    }
+    for (const [index, id] of favorites.entries()) {
+      const label = catalog.find(item => item[0] === id)?.[1];
+      if (!label) continue;
+      const tile = document.createElement('div');
+      tile.className = 'smart-settings-tile';
+      tile.append(makeButton(label, () => activate(id)));
+      if (!editor.hidden) {
+        const controls = document.createElement('div');
+        controls.className = 'smart-settings-tile-controls';
+        const up = makeButton('↑', () => move(index, -1), label + 'を前へ');
+        const down = makeButton('↓', () => move(index, 1), label + 'を後ろへ');
+        const remove = makeButton('×', () => persist(favorites.filter(x => x !== id)), label + 'を削除');
+        up.disabled = index === 0;
+        down.disabled = index === favorites.length - 1;
+        controls.append(up, down, remove);
+        tile.append(controls);
+      }
+      shortcuts.append(tile);
+    }
+    for (const [id, label] of catalog) {
+      if (favorites.includes(id)) continue;
+      choices.append(makeButton('＋ ' + label, () => persist([...favorites, id]), label + 'を追加'));
+    }
+    if (!choices.childElementCount) {
+      const all = document.createElement('p');
+      all.className = 'smart-settings-note';
+      all.textContent = '追加できる項目はすべて登録済みです';
+      choices.append(all);
+    }
+  }
+  function move(index, offset) {
+    const nextIndex = index + offset;
+    if (nextIndex < 0 || nextIndex >= favorites.length) return;
+    const next = favorites.slice();
+    [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
+    persist(next);
+  }
+  editButton.addEventListener('click', () => {
+    editor.hidden = !editor.hidden;
+    editButton.textContent = editor.hidden ? '編集' : '完了';
+    editButton.setAttribute('aria-expanded', String(!editor.hidden));
+    render();
   });
-});
+  render();
+})();
