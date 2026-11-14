@@ -61,12 +61,19 @@ document.addEventListener('pointerup', event => {
   swipe = null;
   // Finish the pointer/touch sequence before making its target inert.
   if (upward > 100 && upward > horizontal) {
-    requestAnimationFrame(() => showScreen('home'));
+    requestAnimationFrame(unlockZardScreen);
   }
 });
 lock.addEventListener('pointercancel', () => { swipe = null; });
 // Keyboard and tap alternative to the swipe gesture.
-document.querySelector('#unlock').addEventListener('click', () => showScreen('home'));
+function unlockZardScreen() {
+  if (window.ZardAndroid?.requestSafeUnlock) {
+    window.ZardAndroid.requestSafeUnlock();
+  } else {
+    showScreen('home');
+  }
+}
+document.querySelector('#unlock').addEventListener('click', unlockZardScreen);
 document.querySelector('#open-settings').addEventListener('click', () => showScreen('settings'));
 document.querySelector('#back').addEventListener('click', () => showScreen('home'));
 const sideToggle = document.querySelector('#side-toggle');
