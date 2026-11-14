@@ -156,8 +156,8 @@ refreshAndroidState();
       }
       return;
     }
-    const target = document.getElementById('smart-setting-' + id);
-    target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (window.openZardSetting) window.openZardSetting(id);
+    else document.getElementById('smart-setting-' + id)?.scrollIntoView({behavior:'smooth'});
   }
   function makeButton(label, action, ariaLabel = label) {
     const button = document.createElement('button');
@@ -304,4 +304,96 @@ for (const [id, delta] of [['settings-volume-down', -10], ['settings-volume-up',
   if (reduced.addEventListener) reduced.addEventListener('change', apply);
   else if (reduced.addListener) reduced.addListener(apply);
   apply();
+})();
+
+/* Hierarchical settings navigation: reuse the existing controls without duplicating state. */
+(() => {
+  const settingsScreen = document.getElementById('settings');
+  const heading = settingsScreen.querySelector('.settings-heading');
+  const overview = document.createElement('div');
+  overview.id = 'settings-overview';
+  const details = document.createElement('div');
+  details.id = 'settings-detail';
+  details.hidden = true;
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.id = 'settings-detail-back';
+  back.textContent = '‹';
+  back.setAttribute('aria-label', '設定一覧に戻る');
+  const title = document.createElement('h2');
+  title.id = 'settings-detail-title';
+  const detailHeading = document.createElement('div');
+  detailHeading.className = 'settings-heading';
+  detailHeading.append(back, title);
+  const detailBody = document.createElement('div');
+  detailBody.id = 'settings-detail-body';
+  details.append(detailHeading, detailBody);
+  // Move existing rows to their category only while the detail is open.
+  const groups = [
+    ['接続', 'wifi', 'bluetooth'],
+    ['ディスプレイ', 'display'],
+    ['サウンド', 'sound'],
+    ['Zard Flow', 'flow'],
+    ['セキュリティ', 'lock'],
+    ['端末情報', 'info']
+  ];
+  const rowParent = new Map();
+  for (const group of groups) for (const id of group.slice(1)) {
+    const row = document.getElementById('smart-setting-' + id);
+    rowParent.set(id, {row, parent:row.parentNode, next:row.nextSibling});
+  }
+  const firstContent = heading.nextElementSibling;
+  while (heading.nextElementSibling) overview.append(heading.nextElementSibling);
+  settingsScreen.append(overview, details);
+  const categoryList = document.createElement('nav');
+  categoryList.id = 'settings-category-list';
+  categoryList.setAttribute('aria-label', '設定カテゴリ');
+  overview.append(categoryList);
+  // Old section headings and empty lists are hidden on the overview; rows
+  // are restored to their original lists when navigating back.
+  overview.querySelectorAll('.smart-category-heading, .settings-list, .mock-note').forEach(el => { el.hidden = true; });
+  function closeDetail() {
+    if (details.hidden) return;
+    for (const {row, parent, next} of rowParent.values()) {
+      parent.insertBefore(row, next && next.parentNode === parent ? next : null);
+    }
+    details.hidden = true;
+    overview.hidden = false;
+    heading.hidden = false;
+    settingsScreen.scrollTop = 0;
+  }
+  function openDetail(group) {
+    closeDetail();
+    overview.hidden = true;
+    heading.hidden = true;
+    title.textContent = group[0];
+    const list = document.createElement('dl');
+    list.className = 'settings-list';
+    for (const id of group.slice(1)) list.append(rowParent.get(id).row);
+    detailBody.replaceChildren(list);
+    details.hidden = false;
+    settingsScreen.scrollTop = 0;
+    back.focus({preventScroll:true});
+  }
+  for (const group of groups) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'settings-category-button';
+    button.textContent = group[0];
+    const chevron = document.createElement('span');
+    chevron.textContent = '›';
+    chevron.setAttribute('aria-hidden', 'true');
+    button.append(chevron);
+    button.addEventListener('click', () => openDetail(group));
+    categoryList.append(button);
+  }
+  back.addEventListener('click', closeDetail);
+  document.getElementById('back').addEventListener('click', closeDetail);
+  window.openZardSetting = id => {
+    const group = groups.find(item => item.slice(1).includes(id));
+    if (group) openDetail(group);
+  };
+  new MutationObserver(() => {
+    if (document.getElementById('device').dataset.screen !== 'settings') closeDetail();
+  }).observe(document.getElementById('device'), {attributes:true,attributeFilter:['data-screen']});
 })();
