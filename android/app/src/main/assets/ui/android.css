@@ -170,3 +170,6 @@
 #settings-detail .settings-volume-controls { justify-content: flex-start; }
 #settings-detail .flow-setting-toggle { justify-content: flex-start !important; }
 #settings-detail .settings-list small { overflow-wrap: anywhere; }
+
+.smart-settings-tile.favorite-dragging { outline: 2px solid #bc6aff; outline-offset: 2px; }
+.smart-settings-tile[draggable="true"] > button:first-child { touch-action: pan-y; }
