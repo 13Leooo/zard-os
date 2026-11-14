@@ -181,7 +181,47 @@ refreshAndroidState();
       if (!label) continue;
       const tile = document.createElement('div');
       tile.className = 'smart-settings-tile';
-      tile.append(makeButton(label, () => activate(id)));
+      tile.dataset.favoriteId = id;
+      tile.draggable = !editor.hidden;
+      tile.addEventListener('dragstart', event => { if (editor.hidden) {event.preventDefault();return;} event.dataTransfer.setData('text/plain', id); event.dataTransfer.effectAllowed = 'move'; });
+      tile.addEventListener('dragover', event => { if (!editor.hidden) event.preventDefault(); });
+      tile.addEventListener('drop', event => {
+        event.preventDefault();
+        const source = event.dataTransfer.getData('text/plain');
+        if (!favorites.includes(source) || source === id) return;
+        const next = favorites.filter(x => x !== source);
+        next.splice(next.indexOf(id), 0, source);
+        persist(next);
+      });
+      const mainButton = makeButton(label, () => { if (editor.hidden) activate(id); });
+      tile.append(mainButton);
+      if (!editor.hidden) {
+        let hold = null;
+        let dragging = false;
+        mainButton.addEventListener('pointerdown', event => {
+          if (!event.isPrimary) return;
+          const origin = {x:event.clientX,y:event.clientY};
+          hold = {origin, timer:setTimeout(() => { dragging = true; tile.classList.add('favorite-dragging'); }, 350)};
+        });
+        mainButton.addEventListener('pointermove', event => {
+          if (hold && !dragging && Math.hypot(event.clientX-hold.origin.x,event.clientY-hold.origin.y)>12) { clearTimeout(hold.timer); hold=null; }
+          if (dragging) event.preventDefault();
+        });
+        mainButton.addEventListener('pointerup', event => {
+          if (hold) clearTimeout(hold.timer);
+          if (dragging) {
+            const target = document.elementFromPoint(event.clientX,event.clientY)?.closest('.smart-settings-tile');
+            const destination = target?.dataset.favoriteId;
+            if (destination && destination !== id && favorites.includes(destination)) {
+              const next = favorites.filter(x => x !== id);
+              next.splice(next.indexOf(destination),0,id);
+              persist(next);
+            }
+          }
+          dragging=false; hold=null; tile.classList.remove('favorite-dragging');
+        });
+        mainButton.addEventListener('pointercancel', () => { if (hold) clearTimeout(hold.timer); hold=null; dragging=false; tile.classList.remove('favorite-dragging'); });
+      }
       if (!editor.hidden) {
         const controls = document.createElement('div');
         controls.className = 'smart-settings-tile-controls';
