@@ -252,7 +252,32 @@ class MainActivity : Activity() {
         }
     }
 
+    private val settingsPreferences by lazy { getSharedPreferences("zard-settings", MODE_PRIVATE) }
+
     inner class NativeBridge {
+        @JavascriptInterface fun getUiPreference(key: String): String {
+            if (key !in setOf("favorites", "flow")) return ""
+            return settingsPreferences.getString(key, "") ?: ""
+        }
+
+        @JavascriptInterface fun saveUiPreference(key: String, value: String): Boolean {
+            if (key !in setOf("favorites", "flow") || value.length > 2048) return false
+            return try {
+                if (key == "favorites") {
+                    val arr = JSONArray(value)
+                    val allowed = setOf("wifi", "bluetooth", "sound", "display", "flow", "lock", "info", "battery")
+                    val items = (0 until arr.length()).map { arr.getString(it) }
+                    if (items.size > allowed.size || items.distinct().size != items.size || items.any { it !in allowed }) return false
+                } else {
+                    val obj = JSONObject(value)
+                    if (!obj.has("enabled") || !obj.has("level") ||
+                        obj.get("enabled") !is Boolean ||
+                        obj.getString("level") !in setOf("subtle", "normal", "dynamic")) return false
+                }
+                settingsPreferences.edit().putString(key, value).commit()
+            } catch (_: Exception) { false }
+        }
+
         @JavascriptInterface fun getQuickBrightness(): Int {
             val current = window.attributes.screenBrightness
             return if (current >= 0f) (current * 100).roundToInt().coerceIn(5, 100)
