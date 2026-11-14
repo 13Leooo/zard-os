@@ -251,3 +251,8 @@ refreshAndroidState();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && document.querySelector('#device').dataset.screen === 'settings') refresh(); });
   refresh();
 })();
+
+/* Settings volume controls reuse the existing native media-volume path. */
+for (const [id, delta] of [['settings-volume-down', -10], ['settings-volume-up', 10]]) {
+  document.getElementById(id).addEventListener('click', () => changeVolume(delta));
+}
