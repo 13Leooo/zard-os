@@ -229,6 +229,53 @@ class MainActivity : Activity() {
 
     private val dockPreferences by lazy { getSharedPreferences("edge-dock", MODE_PRIVATE) }
 
+    private val recentPreferences by lazy { getSharedPreferences("zard-recents", MODE_PRIVATE) }
+    private val recentLaunches by lazy {
+        RecentLaunches().also { history ->
+            try {
+                val stored = JSONArray(recentPreferences.getString("entries", "[]"))
+                val items = (0 until stored.length()).mapNotNull { index ->
+                    val item = stored.optJSONObject(index) ?: return@mapNotNull null
+                    val component = item.optString("component")
+                    if (ComponentName.unflattenFromString(component) == null) null
+                    else RecentLaunches.Entry(component, item.optLong("launchedAt", -1))
+                }
+                history.restore(items)
+            } catch (_: Exception) { /* Corrupt history is ignored, not other settings. */ }
+        }
+    }
+
+    private fun saveRecents(): Boolean = try {
+        val value = JSONArray().apply {
+            recentLaunches.snapshot().forEach {
+                put(JSONObject().put("component", it.component).put("launchedAt", it.launchedAt))
+            }
+        }.toString()
+        recentPreferences.edit().putString("entries", value).commit()
+    } catch (_: Exception) { false }
+
+    private fun availableRecentComponents(): Set<String> = launcherActivities().map {
+        ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToString()
+    }.toSet()
+
+    private fun recentHistoryJson(): String {
+        val history = recentLaunches
+        val available = launcherActivities().associateBy {
+            ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToString()
+        }
+        val previous = history.snapshot()
+        history.prune { it in available }
+        if (previous != history.snapshot()) saveRecents()
+        return JSONArray().apply {
+            history.snapshot().forEach { entry ->
+                val app = available[entry.component] ?: return@forEach
+                put(JSONObject().put("component", entry.component)
+                    .put("label", app.loadLabel(packageManager).toString())
+                    .put("launchedAt", entry.launchedAt))
+            }
+        }.toString()
+    }
+
     private fun toggleQuickTorch() {
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.CAMERA), 4201)
@@ -450,6 +497,25 @@ class MainActivity : Activity() {
             }
         }.toString()
 
+        @JavascriptInterface fun getRecents(): String = recentHistoryJson()
+
+        @JavascriptInterface fun removeRecent(value: String): Boolean {
+            if (ComponentName.unflattenFromString(value) == null) return false
+            val previous = recentLaunches.snapshot()
+            if (!recentLaunches.remove(value)) return false
+            if (saveRecents()) return true
+            recentLaunches.restore(previous)
+            return false
+        }
+
+        @JavascriptInterface fun clearRecents(): Boolean {
+            val previous = recentLaunches.snapshot()
+            recentLaunches.clear()
+            if (saveRecents()) return true
+            recentLaunches.restore(previous)
+            return false
+        }
+
         @JavascriptInterface fun launchApp(value: String) {
             // Never accept arbitrary intents or package names supplied by JavaScript.
             val component = ComponentName.unflattenFromString(value) ?: return
@@ -460,6 +526,12 @@ class MainActivity : Activity() {
                 try {
                     startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                         .setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+                    val previous = recentLaunches.snapshot()
+                    if (recentLaunches.record(component.flattenToString(), System.currentTimeMillis()) &&
+                        !saveRecents()) {
+                        recentLaunches.restore(previous)
+                        Toast.makeText(this@MainActivity, "起動履歴を保存できませんでした", Toast.LENGTH_SHORT).show()
+                    }
                 } catch (_: RuntimeException) {
                     Toast.makeText(this@MainActivity, "このアプリは起動できません", Toast.LENGTH_SHORT).show()
                 }
