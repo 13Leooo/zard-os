@@ -7,3 +7,6 @@
 .recent-row { display: flex; gap: 8px; align-items: center; border: 1px solid #ffffff20; border-radius: 15px; background: #160c25bb; }
 .recent-launch { flex: 1; min-width: 0; min-height: 60px; text-align: left; padding: 12px 16px; background: transparent; overflow-wrap: anywhere; }
 .recent-remove { width: 52px; min-height: 60px; background: transparent; font-size: 25px; color: #cbb8e5; }
+
+.recent-launch { display: flex; align-items: center; gap: 12px; }
+.recent-icon { width: 36px; height: 36px; object-fit: contain; flex: none; }
