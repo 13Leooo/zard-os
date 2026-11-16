@@ -11,9 +11,9 @@ internal class RecentLaunches(private val limit: Int = 20) {
 
     init { require(limit > 0) }
 
-    fun snapshot(): List<Entry> = entries.toList()
+    @Synchronized fun snapshot(): List<Entry> = entries.toList()
 
-    fun record(component: String, launchedAt: Long): Boolean {
+    @Synchronized fun record(component: String, launchedAt: Long): Boolean {
         if (!valid(component) || launchedAt < 0) return false
         entries.removeAll { it.component == component }
         entries.add(0, Entry(component, launchedAt))
@@ -21,7 +21,7 @@ internal class RecentLaunches(private val limit: Int = 20) {
         return true
     }
 
-    fun restore(saved: Iterable<Entry>) {
+    @Synchronized fun restore(saved: Iterable<Entry>) {
         entries.clear()
         saved.filter { valid(it.component) && it.launchedAt >= 0 }
             .sortedByDescending { it.launchedAt }
@@ -30,11 +30,11 @@ internal class RecentLaunches(private val limit: Int = 20) {
             .forEach(entries::add)
     }
 
-    fun remove(component: String): Boolean = entries.removeAll { it.component == component }
+    @Synchronized fun remove(component: String): Boolean = entries.removeAll { it.component == component }
 
-    fun clear() = entries.clear()
+    @Synchronized fun clear() = entries.clear()
 
-    fun prune(isLaunchable: (String) -> Boolean) {
+    @Synchronized fun prune(isLaunchable: (String) -> Boolean) {
         entries.removeAll { !isLaunchable(it.component) }
     }
 
