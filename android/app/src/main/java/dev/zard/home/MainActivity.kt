@@ -366,6 +366,7 @@ class MainActivity : Activity() {
                     "Wi-Fi" -> if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS
                     "Bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
                     "低電力" -> Settings.ACTION_BATTERY_SAVER_SETTINGS
+                    "バッテリー" -> Settings.ACTION_BATTERY_SAVER_SETTINGS
                     "明るさ" -> Settings.ACTION_DISPLAY_SETTINGS
                     "機内モード" -> Settings.ACTION_AIRPLANE_MODE_SETTINGS
                     else -> return@runOnUiThread
