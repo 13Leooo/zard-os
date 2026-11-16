@@ -16,13 +16,28 @@ function renderRecents() {
   if (!Array.isArray(entries)) { status.textContent = '履歴を読み込めませんでした'; return; }
   clear.hidden = entries.length === 0;
   status.textContent = entries.length ? `${entries.length}件の起動履歴` : 'まだ起動履歴がありません';
+  let iconByComponent = new Map();
+  try {
+    const apps = JSON.parse(ZardAndroid.getApps());
+    iconByComponent = new Map(apps.map(app => [app.component, app.icon]));
+  } catch { /* Labels remain available without icons. */ }
   for (const entry of entries) {
     const row = document.createElement('div');
     row.className = 'recent-row';
     const launch = document.createElement('button');
     launch.type = 'button';
     launch.className = 'recent-launch';
-    launch.textContent = entry.label;
+    const iconData = iconByComponent.get(entry.component);
+    if (typeof iconData === 'string' && iconData.startsWith('data:image/png;base64,')) {
+      const icon = document.createElement('img');
+      icon.className = 'recent-icon';
+      icon.alt = '';
+      icon.src = iconData;
+      launch.append(icon);
+    }
+    const label = document.createElement('span');
+    label.textContent = entry.label;
+    launch.append(label);
     launch.addEventListener('click', () => ZardAndroid.launchApp(entry.component));
     const remove = document.createElement('button');
     remove.type = 'button';
