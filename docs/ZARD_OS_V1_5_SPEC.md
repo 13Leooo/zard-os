@@ -44,3 +44,22 @@ Improve home usability with Zard Recents and Zard Widgets while preserving v1.4.
 
 ## Engineering clarification to resolve during implementation (not feature additions)
 Define robust coordinate ownership and hit-testing between WebView and native AppWidgetHostView. Choose a collision-resolution policy consistent with free placement, and document any Android provider limitations before acceptance.
+
+
+## Owner-approved v1.5 scope amendment — 2026-11-16 (supersedes conflicting Draft 1.2 exclusions)
+
+**Single integrated v1.5 release scope:** Zard Recents, Zard Widgets, and eight foundational Zard apps: Camera, Gallery, Files, Phone, Contacts, Messages, Calculator, Clock. The older sentence excluding Zard Camera from v1.5 is **superseded**; the restrictions against unrelated home redesign, bottom dock, Orbit, task killing, and widget resizing remain in force. This amendment changes the overall release scope, **not** the Phase 1 Recents-only work package.
+
+### App placement — mandatory
+- Register **all eight** newly built Zard apps in the existing app list/app drawer; each must be launchable from there.
+- **Never automatically pin, add, or display these eight app icons on the home screen.** Do not redesign the existing home UI or introduce a global visual overhaul.
+- Build each app's own Zard-branded UI in the visual language of the **existing** Zard OS; use Android framework APIs for underlying operations. Keep UI/platform adapters separated for eventual AOSP migration.
+- Implement basic usable functions only; no advanced extras. Do not assume a normal launcher can silently replace Android's default dialer/SMS app or its privileged services. Any necessary role/permission decisions require explicit scope review.
+
+### Release sequencing and gates
+1. Phase 1: Recents implementation and tests per existing handoff.
+2. Phase 2: Widgets, including native Android host interoperability and tests.
+3. Phase 3: Eight foundational apps, each registered in the app drawer only, with Android-backed operations and tests.
+4. Integration, v1.4 regression checks, Galaxy S22 Ultra manual verification, and owner acceptance before a single v1.5 release.
+
+Keep this PR draft and main unchanged until separate explicit owner approval for merge. No phase is automatically accepted merely because CI passes.
