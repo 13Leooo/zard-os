@@ -43,4 +43,18 @@ class ScreenStateTest {
         state.onScreenChanged("lock")
         assertEquals("lock", state.screen)
     }
+    @Test fun returningFromAnExternalAppDoesNotImplicitlyResetTheSelectedScreen() {
+        for (screen in listOf("home", "apps", "settings", "notifications")) {
+            val state = ScreenState(screen, true)
+            // Android onPause/onResume do not issue a HOME intent.
+            assertEquals(screen, state.screen)
+            assertEquals(screen, ScreenState(state.screen, true).screen)
+        }
+    }
+
+    @Test fun notificationScreenRestoresAfterActivityRecreation() {
+        val state = ScreenState(null, true)
+        state.onScreenChanged("notifications")
+        assertEquals("notifications", ScreenState(state.screen, false).screen)
+    }
 }

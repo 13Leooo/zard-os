@@ -1,5 +1,6 @@
 package dev.zard.home
 
+import android.app.KeyguardManager
 import android.app.Activity
 import android.Manifest
 import android.content.pm.PackageManager
@@ -183,6 +184,7 @@ class MainActivity : Activity() {
                 view.evaluateJavascript("window.refreshNotifications?.()", null)
                 view.evaluateJavascript("restoreScreen(${JSONObject.quote(screenState.screen)}); setSideOpen(false)") {
                     view.visibility = View.VISIBLE
+                    skipRedundantLockIfAuthenticated()
                 }
             }
         }
@@ -252,7 +254,65 @@ class MainActivity : Activity() {
         }
     }
 
+    private val settingsPreferences by lazy { getSharedPreferences("zard-settings", MODE_PRIVATE) }
+
+    // The system keyguard owns authentication. Never show a second in-app
+    // lock screen after the user has already unlocked Android.
+    private fun skipRedundantLockIfAuthenticated() {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        if (!keyguard.isDeviceLocked && pageReady && screenState.screen == "lock") {
+            webView.evaluateJavascript("if (device.dataset.screen === 'lock') showScreen('home')", null)
+        }
+    }
+
+    private fun requestSafeUnlock() {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        if (!keyguard.isDeviceLocked) {
+            if (pageReady) webView.evaluateJavascript("showScreen('home')", null)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() {
+                    if (pageReady && !keyguard.isDeviceLocked) {
+                        webView.evaluateJavascript("showScreen('home')", null)
+                    }
+                }
+                override fun onDismissError() {
+                    Toast.makeText(this@MainActivity, "Androidのロック解除を完了してください", Toast.LENGTH_SHORT).show()
+                }
+            })
+        }
+    }
+
     inner class NativeBridge {
+        @JavascriptInterface fun requestSafeUnlock() {
+            runOnUiThread { this@MainActivity.requestSafeUnlock() }
+        }
+
+        @JavascriptInterface fun getUiPreference(key: String): String {
+            if (key !in setOf("favorites", "flow")) return ""
+            return settingsPreferences.getString(key, "") ?: ""
+        }
+
+        @JavascriptInterface fun saveUiPreference(key: String, value: String): Boolean {
+            if (key !in setOf("favorites", "flow") || value.length > 2048) return false
+            return try {
+                if (key == "favorites") {
+                    val arr = JSONArray(value)
+                    val allowed = setOf("wifi", "bluetooth", "sound", "display", "flow", "lock", "info", "battery")
+                    val items = (0 until arr.length()).map { arr.getString(it) }
+                    if (items.size > allowed.size || items.distinct().size != items.size || items.any { it !in allowed }) return false
+                } else {
+                    val obj = JSONObject(value)
+                    if (!obj.has("enabled") || !obj.has("level") ||
+                        obj.get("enabled") !is Boolean ||
+                        obj.getString("level") !in setOf("subtle", "normal", "dynamic")) return false
+                }
+                settingsPreferences.edit().putString(key, value).commit()
+            } catch (_: Exception) { false }
+        }
+
         @JavascriptInterface fun getQuickBrightness(): Int {
             val current = window.attributes.screenBrightness
             return if (current >= 0f) (current * 100).roundToInt().coerceIn(5, 100)
@@ -306,6 +366,7 @@ class MainActivity : Activity() {
                     "Wi-Fi" -> if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS
                     "Bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
                     "低電力" -> Settings.ACTION_BATTERY_SAVER_SETTINGS
+                    "バッテリー" -> Settings.ACTION_BATTERY_SAVER_SETTINGS
                     "明るさ" -> Settings.ACTION_DISPLAY_SETTINGS
                     "機内モード" -> Settings.ACTION_AIRPLANE_MODE_SETTINGS
                     else -> return@runOnUiThread
@@ -471,7 +532,7 @@ class MainActivity : Activity() {
         }
         notificationObserver()
         lastMediaVolume = mediaVolume()
-        if (::webView.isInitialized) { webView.onResume(); refreshState() }
+        if (::webView.isInitialized) { webView.onResume(); refreshState(); skipRedundantLockIfAuthenticated() }
     }
     override fun onPause() {
         notificationsObserved = false
@@ -493,7 +554,7 @@ class MainActivity : Activity() {
         refreshState()
     }
     private fun handleBack() {
-        webView.evaluateJavascript("if (powerMenu.open) powerMenu.close(); else { showScreen('home'); setSideOpen(false); }", null)
+        webView.evaluateJavascript("if (powerMenu.open) powerMenu.close(); else if (device.dataset.screen !== 'lock') { showScreen('home'); setSideOpen(false); }", null)
     }
     @Deprecated("Used only on Android 12L and earlier")
     override fun onBackPressed() { handleBack() }

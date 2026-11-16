@@ -91,3 +91,97 @@
 @media (max-height: 480px) {
   #home .home-clock { right: calc(env(safe-area-inset-right) + 88px); }
 }
+
+/* Smart Settings Phase 1: additive styling; existing translucent background remains unchanged. */
+.smart-settings-intro { margin-top: 24px; }
+.smart-settings-note { font-size: 12px; color: #aaa4ba; }
+.smart-settings-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 30px; }
+.smart-settings-shortcuts button { min-height: 64px; text-align: left; padding: 14px; border-radius: 16px; background: #ffffff12; border: 1px solid #ffffff16; font-size: 14px; }
+.smart-settings-shortcuts button:active { background: #ad65ff30; }
+.smart-settings-shortcuts button:focus-visible { outline: 2px solid #bc6aff; outline-offset: 2px; }
+#settings .settings-list { scroll-margin-top: 40px; }
+#settings .settings-list > div { scroll-margin-block: 32px; }
+
+/* Editable favorites keep the original Zard OS translucent treatment. */
+.smart-settings-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.smart-settings-toolbar button, #smart-settings-choices button, .smart-settings-tile-controls button { min-width: 44px; min-height: 44px; border-radius: 12px; background: #ffffff12; }
+.smart-settings-toolbar button { padding-inline: 14px; }
+.smart-settings-shortcuts .smart-settings-tile { min-width: 0; border-radius: 16px; background: #ffffff12; border: 1px solid #ffffff16; }
+.smart-settings-tile > button { display: block; width: 100%; min-height: 64px; padding: 14px; text-align: left; background: transparent; border: 0; border-radius: 16px; font-size: 14px; }
+.smart-settings-tile-controls { display: flex; justify-content: space-around; gap: 2px; padding: 0 6px 8px; }
+.smart-settings-tile-controls button { flex: 1; min-width: 0; }
+.smart-settings-tile-controls button:disabled { opacity: .35; }
+#smart-settings-editor[hidden] { display: none; }
+#smart-settings-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+#smart-settings-choices button { padding: 10px; text-align: left; }
+#smart-settings-status { font-size: 12px; color: #d4b0ff; }
+
+/* Display control retains the same translucent settings surface. */
+#smart-setting-display dd { min-width: 0; }
+#settings-brightness { display: block; width: 100%; min-width: 110px; margin: 12px 0 8px; accent-color: #bc6aff; }
+#settings-brightness:disabled { opacity: .4; }
+#smart-setting-display small { display: block; font-size: 11px; line-height: 1.5; }
+
+/* Existing list rows, now grouped by function; no opaque panels added. */
+.smart-category-heading { margin-top: 22px; }
+.settings-volume-controls { display: flex; gap: 12px; margin-top: 10px; justify-content: flex-end; }
+.settings-volume-controls button { width: 48px; height: 44px; border-radius: 12px; background: #ffffff12; border: 1px solid #ffffff16; font-size: 22px; }
+.settings-volume-controls button:focus-visible { outline: 2px solid #bc6aff; }
+#smart-setting-sound small { display: block; font-size: 11px; line-height: 1.5; }
+
+/* Zard Flow 2.0: original ribbon gradients, geometry, and highlights are untouched.
+   Only composited transform animation timing and travel are overridden. */
+#device[data-flow-motion="subtle"] .flow-ribbon { animation-duration: 26s; }
+#device[data-flow-motion="normal"] .flow-ribbon { animation-duration: 18s; }
+#device[data-flow-motion="dynamic"] .flow-ribbon { animation-duration: 12s; animation-name: zard-flow-dynamic; }
+#device[data-flow-motion="dynamic"] .flow-ribbon-back { animation-name: zard-flow-dynamic-back; animation-delay: -6s; }
+@keyframes zard-flow-dynamic {
+  from { transform: translate(-6%, -5%) rotate(-32deg) scale(1); }
+  to { transform: translate(13%, 10%) rotate(-15deg) scale(1.08); }
+}
+@keyframes zard-flow-dynamic-back {
+  from { transform: translate(5%, 5%) rotate(34deg); }
+  to { transform: translate(-12%, -9%) rotate(17deg); }
+}
+#device[data-flow-enabled="false"] .flow-ribbon { animation: none !important; }
+#device[data-flow-paused="true"] .flow-ribbon { animation-play-state: paused !important; }
+#smart-setting-flow dd { min-width: 0; }
+#smart-setting-flow label { display: block; margin-bottom: 8px; }
+#smart-setting-flow .flow-setting-toggle { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+#flow-enabled { accent-color: #bc6aff; width: 20px; height: 20px; flex-shrink: 0; }
+#flow-motion-level { width: 100%; min-height: 44px; padding: 8px; border-radius: 10px; background: #21162d; color: #f5f2ff; border: 1px solid #ffffff25; }
+#flow-motion-level:disabled { opacity: .45; }
+#flow-motion-note { display: block; font-size: 11px; line-height: 1.5; margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  #device .flow-ribbon { animation: none !important; }
+}
+
+/* Category navigation retains the Zard OS transparent list language. */
+#settings-overview[hidden], #settings-detail[hidden] { display: none !important; }
+#settings-category-list { display: flex; flex-direction: column; margin-top: 8px; }
+.settings-category-button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 70px; padding: 16px 4px; text-align: left; background: transparent; border-bottom: 1px solid #ffffff18; font-size: 16px; }
+.settings-category-button span { color: #c2a2ed; font-size: 27px; }
+#settings-detail-title { font-size: 28px; font-weight: 500; margin: 0; }
+#settings-detail .settings-list { margin-top: 24px; }
+#settings-detail .settings-list > div { align-items: flex-start; }
+#settings-detail .settings-list dt { min-width: 0; flex: 0 0 32%; overflow-wrap: anywhere; }
+#settings-detail .settings-list dd { max-width: none; flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+#settings-detail .settings-list dd label { text-align: left; }
+#settings-detail .settings-volume-controls { justify-content: flex-start; }
+#settings-detail .flow-setting-toggle { justify-content: flex-start !important; }
+#settings-detail .settings-list small { overflow-wrap: anywhere; }
+
+.smart-settings-tile.favorite-dragging { outline: 2px solid #bc6aff; outline-offset: 2px; }
+.smart-settings-tile[draggable="true"] > button:first-child { touch-action: pan-y; }
+
+/* Lock presentation: full-bleed Zard Flow, large clock, quiet swipe affordance.
+   Android's real keyguard remains responsible for PIN and biometrics. */
+#device[data-screen="lock"] .flow { opacity: .7; }
+#lock { padding: 30px 24px 70px; display: flex; flex-direction: column; align-items: stretch; }
+#lock .lock-clock { margin-top: clamp(60px, 14vh, 130px); text-align: center; }
+#lock .lock-clock time { font-size: clamp(68px, 18vw, 104px); font-variant-numeric: tabular-nums; font-weight: 250; letter-spacing: -.055em; text-shadow: 0 3px 22px #0008; }
+#lock .lock-clock p { margin-top: 12px; font-size: 16px; color: #e4d9f0; }
+#lock .unlock { left: 24px; right: 24px; bottom: max(46px, env(safe-area-inset-bottom)); min-height: 78px; padding: 8px; border-radius: 20px; color: #f5f2ff; }
+#lock .unlock span { font-size: 13px; letter-spacing: .06em; }
+#lock .unlock:active { background: #ffffff10; }
+@media (prefers-reduced-motion: reduce) { #lock .unlock { transition: none; } }
