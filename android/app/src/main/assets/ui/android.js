@@ -335,7 +335,11 @@ for (const [id, delta] of [['settings-volume-down', -10], ['settings-volume-up',
         if (!window.ZardAndroid.saveUiPreference("flow", value)) throw new Error("native save failed");
       } else localStorage.setItem(key, value);
     }
-    catch { note.textContent = '設定を保存できませんでした'; }
+    catch {
+      apply();
+      note.textContent = '設定を保存できませんでした';
+      return;
+    }
     apply();
   }
   enabled.addEventListener('change', save);
