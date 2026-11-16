@@ -118,9 +118,9 @@ refreshAndroidState();
   const catalog = [
     ['wifi', 'Wi-Fi'], ['bluetooth', 'Bluetooth'], ['sound', 'サウンド'],
     ['display', 'ディスプレイ'], ['flow', 'Zard Flow'],
-    ['lock', '端末ロック'], ['info', 'システム情報']
+    ['battery', 'バッテリー'], ['lock', '端末ロック'], ['info', 'システム情報']
   ];
-  const defaults = ['wifi', 'bluetooth', 'sound', 'display', 'flow', 'lock'];
+  const defaults = ['wifi', 'bluetooth', 'sound', 'display', 'flow', 'battery'];
   const key = 'zard.smartSettings.favorites.v1';
   const shortcuts = document.getElementById('smart-settings-shortcuts');
   const editor = document.getElementById('smart-settings-editor');
@@ -148,6 +148,11 @@ refreshAndroidState();
     }
   }
   function activate(id) {
+    if (id === 'battery') {
+      if (window.ZardAndroid?.openQuickSetting) window.ZardAndroid.openQuickSetting('バッテリー');
+      else status.textContent = 'Androidアプリでのみ利用できます';
+      return;
+    }
     if (id === 'wifi' || id === 'bluetooth') {
       if (window.ZardAndroid?.openQuickSetting) {
         window.ZardAndroid.openQuickSetting(id === 'wifi' ? 'Wi-Fi' : 'Bluetooth');
