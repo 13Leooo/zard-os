@@ -66,6 +66,9 @@ document.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0) return;
   const screen = device.dataset.screen;
   if (screen !== 'home' && screen !== 'recents') return;
+  if (!document.getElementById('quick-ring')?.hidden ||
+      !document.getElementById('side-controls')?.hidden ||
+      document.getElementById('power-menu')?.open) return;
   if (event.target.closest('button, input, #edge-dock, #quick-ring, #side-toggle, #side-controls, #notification-preview')) return;
   const rect = device.getBoundingClientRect();
   // Reserve edge system-gesture zones and avoid the native back gesture.
@@ -79,7 +82,10 @@ document.addEventListener('pointerup', event => {
   const dx = event.clientX - x;
   const dy = event.clientY - y;
   if (Math.abs(dx) < 85 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-  if (device.dataset.screen !== screen) return;
+  if (device.dataset.screen !== screen ||
+      !document.getElementById('quick-ring')?.hidden ||
+      !document.getElementById('side-controls')?.hidden ||
+      document.getElementById('power-menu')?.open) return;
   if (screen === 'home' && dx < 0) { renderRecents(); showScreen('recents'); }
   if (screen === 'recents' && dx > 0) showScreen('home');
 });
