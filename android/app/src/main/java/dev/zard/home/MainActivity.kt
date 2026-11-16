@@ -169,7 +169,7 @@ class MainActivity : Activity() {
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
                 val uri = request.url
-                val allowed = setOf("index.html", "style.css", "app.js", "android.css", "android.js", "dock.js", "notifications.js", "notifications.css", "quick-ring.js", "quick-ring.css")
+                val allowed = setOf("index.html", "style.css", "app.js", "android.css", "android.js", "dock.js", "notifications.js", "notifications.css", "quick-ring.js", "quick-ring.css", "recents.js", "recents.css")
                 if (uri.scheme == "https" && uri.host == "appassets.androidplatform.net" &&
                     uri.path?.removePrefix("/assets/ui/") in allowed && request.method == "GET") {
                     loader.shouldInterceptRequest(uri)?.let { return it }
