@@ -101,6 +101,8 @@
     if (document.hidden) close();
   });
   window.addEventListener('blur', cancelPending);
+  // Folding or unfolding invalidates coordinates captured in the old viewport.
+  window.addEventListener('resize', () => { close(); brightnessPopup.hidden = true; });
   home.addEventListener('contextmenu', event => {
     if (event.target.closest('#edge-dock, #notification-preview, button, a, input, select, textarea, [role="button"]')) return;
     event.preventDefault();
