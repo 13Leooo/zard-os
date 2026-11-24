@@ -90,3 +90,5 @@ document.addEventListener('pointerup', event => {
   if (screen === 'recents' && dx > 0) showScreen('home');
 });
 document.addEventListener('pointercancel', () => { recentSwipe = null; });
+window.addEventListener('resize', () => { recentSwipe = null; });
+window.addEventListener('blur', () => { recentSwipe = null; });
