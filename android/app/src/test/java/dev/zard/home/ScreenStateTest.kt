@@ -52,6 +52,14 @@ class ScreenStateTest {
         }
     }
 
+    @Test fun recentsRestoresAndHomeIntentClosesIt() {
+        val state = ScreenState(null, true)
+        state.onScreenChanged("recents")
+        assertEquals("recents", ScreenState(state.screen, false).screen)
+        state.onHomeIntent()
+        assertEquals("home", state.screen)
+    }
+
     @Test fun notificationScreenRestoresAfterActivityRecreation() {
         val state = ScreenState(null, true)
         state.onScreenChanged("notifications")

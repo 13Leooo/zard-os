@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="android.css">
   <link rel="stylesheet" href="notifications.css">
   <link rel="stylesheet" href="quick-ring.css">
+  <link rel="stylesheet" href="recents.css">
 </head>
 <body>
   <main id="device" data-screen="lock">
@@ -54,6 +55,14 @@
       <button id="notifications-clear">すべて消去</button>
       <div id="notification-permission" hidden><p>許可すると他のアプリの通知内容を読み取れます。通知は端末内のメモリだけで扱い、保存・外部送信しません。Android設定で自分で許可してください。</p><button id="notification-access">通知アクセス設定を開く</button></div>
       <ul id="notification-list"></ul>
+    </section>
+
+    <section id="recents" class="screen" aria-labelledby="recents-title" inert>
+      <div class="settings-heading"><button id="recents-back" aria-label="ホームに戻る">‹</button><h1 id="recents-title">最近使ったアプリ</h1></div>
+      <p id="recents-note">履歴を削除してもAndroidのアプリは終了しません。</p>
+      <p id="recents-status" role="status"></p>
+      <button id="recents-clear" type="button">履歴をすべて削除</button>
+      <div id="recents-list" aria-label="アプリ起動履歴"></div>
     </section>
 
     <section id="apps" class="screen" aria-labelledby="apps-title" inert>
@@ -121,5 +130,6 @@
   <script src="android.js"></script>
   <script src="notifications.js"></script>
   <script src="quick-ring.js"></script>
+  <script src="recents.js"></script>
 </body>
 </html>
